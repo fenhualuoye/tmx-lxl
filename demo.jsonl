@@ -1,0 +1,4 @@
+{"id":"1","user":"demo","session":"s1","tool":"Read","time":1797408001000,"ms":42,"ok":true,"tokens":120,"prompt":"SECRET"}
+{"id":"2","user":"demo","session":"s1","tool":"Test","time":1797408002000,"ms":42,"ok":false,"tokens":null,"prompt":"SECRET"}
+{"id":"3","user":"demo","session":"s1","tool":"Test","time":1797408003000,"ms":42,"ok":false,"tokens":null,"prompt":"SECRET"}
+{"id":"4","user":"demo","session":"s1","tool":"Test","time":1797408004000,"ms":42,"ok":false,"tokens":null,"prompt":"SECRET"}

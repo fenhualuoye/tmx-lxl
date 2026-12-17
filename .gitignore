@@ -1,0 +1,33 @@
+# Build output and local tooling
+/target/
+/web/node_modules/
+/web/dist/
+/web/dist-*/
+/web/stdin
+*.tmp
+*.log
+
+# Private audit records, browser profiles and exports
+/data/
+/backups/
+/microsoft-history/
+/audit-words.json
+*.jsonl
+!/demo.jsonl
+*.csv
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.bak
+
+# Local credentials and certificates
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12

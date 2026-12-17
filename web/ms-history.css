@@ -1,0 +1,44 @@
+.ms-live .ms-options span{font-size:14px;color:#505050;line-height:1.65}
+.ms-export-options>summary{cursor:pointer;font-weight:600;padding:12px 0}
+.ms-live .ms-heading{flex-wrap:wrap;gap:10px}
+.ms-live .ms-actions{flex-wrap:wrap}
+.ms-live button:focus-visible,.ms-export-options>summary:focus-visible{outline:2px solid #181818;outline-offset:4px}
+.ms-options,.ms-report{display:flex;gap:16px 26px;flex-wrap:wrap;align-items:center;padding:16px 0 0;border-top:1px solid #dedede;margin-top:16px}
+.ms-report{font-size:13px}.ms-report time{color:#505050}
+.ms-auto .ms-heading strong{font-size:14px}.ms-auto .ms-actions span{overflow-wrap:anywhere;flex:1;min-width:140px}
+.ms-auto select{margin-left:8px}.ms-auto button:disabled{cursor:not-allowed}
+.ms-records article.ms-bubble{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:0;margin:16px 0;padding:0}
+.ms-records .ms-bubble.ms-from-user{align-items:flex-end}
+.ms-bubble>div:first-child{font-size:13px;display:flex;gap:10px;align-items:center}
+.ms-bubble .ms-copy{max-width:min(86%,74ch);border:1px solid #dedede;border-radius:4px 14px 14px;padding:12px 16px;background:white}
+.ms-from-user .ms-copy{background:#f2f2f2;border-radius:14px 4px 14px 14px}
+.ms-records .ms-copy>p{color:#191919;line-height:1.75;margin:0;font-size:15px;overflow-wrap:anywhere}
+.ms-records .ms-copy details{margin-top:8px;background:transparent}
+@media(max-width:600px){.ms-options,.ms-report{align-items:flex-start;flex-direction:column;gap:10px}.ms-auto .ms-actions span{flex-basis:100%}.ms-bubble .ms-copy{max-width:100%}}
+.ms-import {--paper:#fff;--ink:#191919;--quiet:#555;--rule:#dedede;--warn:#963a18;color:var(--ink);font-variant-numeric:tabular-nums}
+.ms-import main {padding:24px;background:var(--paper)}
+.ms-import p,.ms-heading span,.ms-records time {font-size:13px;color:var(--quiet);line-height:1.75}
+.ms-import p {margin:8px 0;overflow-wrap:anywhere}
+.ms-heading,.ms-actions,.ms-check {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.ms-heading {justify-content:space-between}
+.ms-actions {margin-top:16px}
+.ms-heading a,.ms-link {text-decoration:underline;text-underline-offset:4px}
+.ms-file {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin:20px 0;padding:18px;border-block:1px solid var(--rule);background:#f7f7f7}
+.ms-file strong,.ms-copy {overflow-wrap:anywhere}
+.ms-file p {margin:3px 0 0}
+.ms-import .ms-primary {background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ms-import button:disabled {opacity:.45;cursor:not-allowed}
+.ms-check input {margin:0;width:16px;height:16px;accent-color:var(--ink)}
+.ms-proof {border-top:1px solid var(--rule);margin-top:18px}
+.ms-proof dl {display:flex;flex-wrap:wrap;gap:12px 32px}
+.ms-proof dt {font-size:13px;color:var(--quiet)}
+.ms-proof dd {font-size:22px;font-weight:600;margin:0}
+.ms-import .ms-warn {color:var(--warn)}
+.ms-import .ms-ok {color:#166443}
+.ms-records {margin-top:16px}
+.ms-records article {border-top:1px solid var(--rule);padding:16px 0;display:grid;grid-template-columns:180px minmax(0,1fr) auto;gap:15px;align-items:start}
+.ms-records time {display:block}
+.ms-copy p {white-space:pre-wrap}
+.ms-copy details,.ms-copy summary {padding:0;border:0;color:var(--quiet);font-size:13px}
+.ms-copy details {margin-top:6px}
+@media(max-width:740px){.ms-file,.ms-records article{grid-template-columns:1fr;gap:10px}.ms-import main{padding:16px}.ms-file{padding:12px}.ms-actions{gap:9px}.ms-records button{justify-self:start}}

@@ -1,0 +1,33 @@
+.m365{scroll-margin-block:18px}
+.m365-links,.m365-top,.m365-count,.m365-top>div{display:flex;flex-wrap:wrap;align-items:center;gap:7px 18px}
+.m365-links{font-size:13px;line-height:1.7;margin-top:4px}
+.m365-box{grid-column:1/-1;min-width:0;border:1px solid var(--ov-rule);border-radius:8px;overflow:hidden;background:#0b0e12;font-size:14px;line-height:1.65;font-variant-numeric:tabular-nums}
+.m365-top,.m365-count{justify-content:space-between}
+.m365-top{padding:11px 18px;border-bottom:1px solid var(--ov-rule);background:#151a21}
+.m365-top strong{color:#f6c16c}
+.m365-box :is(span,.m365-note){font-size:13px;color:#afbac9}
+.m365-box>p{padding:12px 18px}
+.m365-grid{display:grid;grid-template-columns:minmax(195px,24%) minmax(0,1fr)}
+.m365-list{border-right:1px solid var(--ov-rule);padding:10px}
+.workspace .m365 .m365-list button{display:grid;gap:4px;width:100%;height:auto;padding:12px;text-align:left;color:var(--ov-ink);border:0;background:transparent}
+.workspace .m365 .m365-list button:hover{background:#161e27}
+.workspace .m365 .m365-list button[aria-pressed=true]{background:#172531;box-shadow:inset 3px 0 var(--ov-blue);color:var(--ov-blue)}
+.m365-detail{min-width:0;padding:12px 20px 7px}
+.m365-count{padding:5px 0 12px}
+.m365-turn{border-top:1px solid var(--ov-rule);padding:10px 0}
+.m365-turn>div{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:8px;padding:4px 0}
+.m365-turn b{font-size:13px;font-weight:500;color:var(--ov-blue)}
+.m365-turn>div+div b{color:#57dfbe}
+.m365-turn p{overflow-wrap:anywhere;margin:0}
+.m365-note{border-top:1px solid var(--ov-rule)}
+.m365-live{padding:16px 18px;display:grid;gap:9px;justify-items:start;overflow-wrap:anywhere}
+.m365 .m365-live p{padding:0;color:#b7c0cd}
+.m365-live label{display:flex;align-items:center;gap:6px}
+@media(max-width:820px){
+ .m365-grid{grid-template-columns:minmax(0,1fr)}
+ .m365-list{display:grid;grid-template-columns:1fr 1fr;border-right:0;border-bottom:1px solid var(--ov-rule)}
+ .workspace .m365 .m365-list button{white-space:normal;overflow-wrap:anywhere;padding:9px}
+ .m365-detail{padding-inline:12px}
+ .m365-turn>div{grid-template-columns:1fr auto;gap:3px}
+ .m365-turn p{grid-column:1/-1;grid-row:2}
+}

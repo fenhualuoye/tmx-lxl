@@ -1,0 +1,422 @@
+/* Shared console shell. Keep the overview layout scoped to its own route. */
+html body {
+  --ov-base: #000;
+  --ov-panel: #101216;
+  --ov-ink: #f5f7fa;
+  --ov-muted: #9fa9b8;
+  --ov-blue: #9cd8ff;
+  --ov-rule: #282e36;
+  background: var(--ov-base);
+  color: var(--ov-ink);
+  color-scheme: dark;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  scrollbar-color: #424b57 var(--ov-panel);
+}
+#app > aside {
+  background: #090b0e;
+  color: var(--ov-ink);
+  border-color: var(--ov-rule);
+}
+#app > aside .brand {
+  color: var(--ov-ink);
+  border-color: var(--ov-rule);
+}
+#app > aside .wordmark {
+  filter: grayscale(1) invert(1);
+  mix-blend-mode: screen;
+}
+#app > aside nav a {
+  color: #b7c0cd;
+  border-radius: 6px;
+}
+#app > aside nav a:hover {
+  background: #171b21;
+  color: var(--ov-ink);
+}
+#app > aside nav a[aria-current] {
+  background: #172531;
+  color: var(--ov-blue);
+  box-shadow: inset 3px 0 var(--ov-blue);
+}
+#app > aside footer { color: var(--ov-muted) }
+#app > aside nav small {
+  margin-left: auto;
+  color: #ffb2a6;
+  background: #392421;
+}
+#app :is(aside, .workspace) :is(a,button,input,select,textarea,summary):focus-visible {
+  outline: 2px solid var(--ov-blue);
+  outline-offset: 2px;
+}
+#app > .workspace { min-height: 100vh; background: var(--ov-base) }
+#app > .workspace .wrap { width: min(94%, 1570px); margin-inline: auto }
+#app > .workspace header {
+  background: #090b0e;
+  color: var(--ov-muted);
+  border-color: var(--ov-rule);
+}
+#app > .workspace header .bar { min-height: 58px }
+#app > .workspace header strong { color: var(--ov-ink) }
+#app > .workspace :is(.sync,.title span,.empty) { color: var(--ov-muted) }
+#app > .workspace .title { margin: 22px 0 16px }
+#app > .workspace .title button {
+  background: var(--ov-blue);
+  border-color: transparent;
+  color: #091821;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 7px 18px;
+}
+#app > .workspace .title button:hover { background: #c1e8ff }
+#app > .workspace :is(main,.columns article) {
+  background: var(--ov-panel);
+  border-color: var(--ov-rule);
+  border-radius: 10px;
+}
+#app > .workspace .columns article > p { color: var(--ov-muted) }
+.workspace.is-overview .body > main { margin-bottom: 16px }
+.workspace.is-overview .metrics {
+  grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.32fr);
+  padding: 20px 0;
+  gap: 0;
+}
+.workspace.is-overview .metrics > div {
+  padding-inline: clamp(14px,2.1vw,32px);
+  color: var(--ov-muted);
+  border-color: var(--ov-rule);
+  min-width: 0;
+  position: relative;
+}
+.workspace.is-overview .metrics svg { color: var(--ov-blue); vertical-align: -4px }
+.workspace.is-overview .metrics b {
+  font-size: clamp(23px,2.2vw,34px);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  color: var(--ov-ink);
+}
+.workspace.is-overview .metrics .warn :is(b,svg) { color: #ffbe85 }
+.workspace.is-overview .metrics .alarm :is(b,svg) { color: #ff998e }
+.workspace.is-overview .metrics a {
+  position: absolute;
+  right: clamp(14px,2.1vw,32px);
+  top: 0;
+}
+.workspace.is-overview .audit-overview .line {
+  color: var(--ov-muted);
+  border-color: var(--ov-rule);
+}
+.workspace.is-overview .audit-overview .line strong { color: var(--ov-ink) }
+.workspace.is-overview .audit-overview .line:hover,
+.workspace.is-overview .audit-overview .line:hover strong { color: var(--ov-blue) }
+.workspace.is-overview :is(.metrics,.recent-activity) a {
+  color: var(--ov-blue);
+  text-decoration-color: #49667d;
+  text-underline-offset: 4px;
+}
+.workspace.is-overview :is(.metrics,.recent-activity) a:hover {
+  color: #d5f0ff;
+  text-decoration-color: currentColor;
+}
+
+/* Keep the activity controls and their rows on one surface. */
+.workspace.is-overview .recent-activity {
+  margin-top: 16px;
+  background: var(--ov-panel);
+  border: 1px solid var(--ov-rule);
+  border-radius: 10px;
+}
+.workspace.is-overview .recent-activity main {
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 10px 10px;
+}
+.workspace.is-overview .activity-heading {
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--ov-rule);
+}
+.workspace.is-overview .activity-filter {
+  background: #080a0d;
+  border-color: var(--ov-rule);
+}
+.workspace.is-overview .activity-filter button {
+  color: #bcc5d1;
+  background: transparent;
+}
+.workspace.is-overview .activity-filter button:hover,
+.workspace.is-overview .activity-error button {
+  background: #212832;
+  color: var(--ov-ink);
+  border-color: var(--ov-rule);
+}
+.workspace.is-overview .activity-filter button[aria-pressed=true] {
+  color: var(--ov-blue);
+  background: #1b3041;
+}
+.workspace.is-overview .activity-error { color: #ffbe85; margin: 12px 20px }
+.workspace.is-overview .recent-activity :is(th,td,tr) { border-color: var(--ov-rule) }
+.workspace.is-overview .recent-activity th {
+  background: #171b21;
+  color: #bac4d2;
+  font-weight: 500;
+}
+.workspace.is-overview .recent-activity td { color: #dce3ed }
+.workspace.is-overview .recent-activity .audit-app { color: var(--ov-ink) }
+.workspace.is-overview .recent-activity :is(.activity-id,.activity-time,.activity-tokens small),
+.workspace.is-overview .recent-activity :is(.activity-session,.activity-tokens)::before { color: var(--ov-muted) }
+.workspace.is-overview .recent-activity tbody tr:is(:hover,:focus-within) { background: #19212a }
+.workspace.is-overview .recent-activity .activity-state span {
+  color: #b4d8ec;
+  background: #1a2a34;
+}
+.workspace.is-overview .recent-activity .activity-state span.bad,
+.workspace.is-overview .bad.explain { color: #ffb2a6; background: #392421 }
+
+/* Use identical insets on both sides, including the outermost ID cell. */
+@media (min-width:761px) {
+  .workspace.is-overview .recent-activity table { table-layout: fixed; min-width: 0 }
+  .workspace.is-overview .token-scope { display: inline-block; white-space: nowrap; color: var(--ov-muted); font-weight: 400; font-size: 12px }
+  .workspace.is-overview .recent-activity :is(th,td) {
+    padding: 13px 9px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+  }
+  .workspace.is-overview .recent-activity :is(th,td):first-child { padding-left: 18px }
+  .workspace.is-overview .recent-activity th:first-child { width: 12% }
+  .workspace.is-overview .recent-activity th:nth-child(2) { width: 11% }
+  .workspace.is-overview .recent-activity th:nth-child(3) { width: 12% }
+  .workspace.is-overview .recent-activity th:nth-child(4) { width: 13% }
+  .workspace.is-overview .recent-activity th:nth-child(5) { width: 6% }
+  .workspace.is-overview .recent-activity th:nth-child(6) { width: 7% }
+  .workspace.is-overview .recent-activity th:nth-child(7) { width: 7% }
+  .workspace.is-overview .recent-activity th:nth-child(8) { width: 10% }
+  .workspace.is-overview .recent-activity th:nth-child(9) { width: 11% }
+  .workspace.is-overview .recent-activity th:last-child { width: 11% }
+  .workspace.is-overview .recent-activity :is(th,td):nth-last-child(-n+3) {
+    text-align: center;
+    padding-inline: 8px;
+  }
+  .workspace.is-overview .recent-activity :is(.activity-metric,.activity-state span) { white-space: nowrap }
+  .workspace.is-overview .recent-activity td:nth-child(8) { white-space: normal }
+}
+@media (min-width:761px) and (max-width:1450px) {
+  .workspace.is-overview .recent-activity table tr :is(th,td) { padding: 12px 5px; font-size: 12px }
+  .workspace.is-overview .recent-activity table tr :is(th,td):first-child { padding-left: 12px }
+  .workspace.is-overview .recent-activity th:nth-child(3) { width: 11% }
+  .workspace.is-overview .recent-activity th:nth-child(4) { width: 12% }
+  .workspace.is-overview .recent-activity th:nth-child(9) { width: 13% }
+  .workspace.is-overview .recent-activity .activity-state span { padding: 3px 4px; white-space: normal }
+  .workspace.is-overview .recent-activity .activity-metric { white-space: normal }
+  .workspace.is-overview .recent-activity .token-scope { font-size: 11px }
+  .workspace.is-overview .recent-activity :is(.activity-session a,.activity-id) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .workspace.is-overview .recent-activity table tr td.activity-id { font-size: 11px; letter-spacing: -.15px }
+  .workspace.is-overview .recent-activity .activity-session a { display: block }
+}
+@media (min-width:761px) and (max-width:1180px) {
+  .workspace.is-overview .recent-activity table tr :is(th,td) { padding-inline: 3px }
+  .workspace.is-overview .recent-activity table tr :is(th,td):first-child { padding-left: 8px }
+  .workspace.is-overview .recent-activity th:first-child { width: 11% }
+  .workspace.is-overview .recent-activity th:nth-child(2) { width: 10% }
+  .workspace.is-overview .recent-activity th:nth-child(3) { width: 13.5% }
+  .workspace.is-overview .recent-activity th:nth-child(4) { width: 11% }
+  .workspace.is-overview .recent-activity th:nth-child(5) { width: 5% }
+  .workspace.is-overview .recent-activity th:nth-child(6) { width: 7.5% }
+  .workspace.is-overview .recent-activity th:nth-child(8) { width: 11% }
+  .workspace.is-overview .recent-activity .activity-state span { padding-inline: 2px }
+  .workspace.is-overview .recent-activity table tr td.activity-action { font-size: 11.5px }
+  .workspace.is-overview .recent-activity table tr td:nth-child(8) { font-size: 11px }
+}
+@media (max-width:950px) {
+  .workspace.is-overview { min-height: auto }
+  .workspace.is-overview .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 20px }
+  .workspace.is-overview .metrics > div:nth-child(odd) { border-left: none }
+  #app > aside nav {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+  }
+  #app > aside nav a { flex: none }
+}
+@media (max-width:760px) {
+  .workspace.is-overview .activity-heading { padding: 14px }
+  .workspace.is-overview .activity-links { gap: 10px }
+  .workspace.is-overview .recent-activity tbody tr {
+    grid-template-columns: repeat(6,minmax(0,1fr));
+    row-gap: 12px;
+  }
+  .workspace.is-overview .recent-activity :is(.audit-app,.activity-action) { grid-column: 1 / 4 }
+  .workspace.is-overview .recent-activity :is(.activity-time,.activity-state) { grid-column: 4 / 7 }
+  .workspace.is-overview .recent-activity .activity-session { grid-column: 1 / -1 }
+  .workspace.is-overview .recent-activity tbody td:nth-last-child(-n+3) {
+    display: block;
+    grid-column: span 2;
+    text-align: center;
+    font-size: 12px;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .workspace.is-overview .recent-activity tbody td:nth-last-child(-n+3)::before {
+    display: block;
+    color: var(--ov-muted);
+    border-top: 1px solid var(--ov-rule);
+    padding-top: 9px;
+    margin-bottom: 4px;
+  }
+  .workspace.is-overview .recent-activity td:nth-last-child(3)::before { content: "模型" }
+  .workspace.is-overview .recent-activity .activity-tokens::before { content: "会话 Token" }
+  .workspace.is-overview .recent-activity .activity-id::before { content: "事件 ID" }
+  .workspace.is-overview .recent-activity .activity-tokens small { display: block; margin: 2px 0 0 }
+}
+@media (max-width:480px) {
+  .workspace.is-overview .metrics > div { padding-inline: 10px }
+  .workspace.is-overview .metrics svg { width: 15px; margin-right: 5px; vertical-align: -3px }
+  .workspace.is-overview .metrics b { font-size: clamp(18px,5vw,22px) }
+  .workspace.is-overview .metrics a { position: static; display: inline-block; margin-top: 4px }
+  .workspace.is-overview .columns > article { padding: 16px }
+}
+
+/* Audit records and configuration share the same surfaces and controls. */
+.workspace:not(.is-overview) {
+  --field: #0a0d11;
+  --line: #343d48;
+  --key: #171b21;
+  --hover: #171f28;
+  --alert-ink: #ffb2a6;
+  --alert-bg: #392421;
+  --success: #75e3bf;
+  color: var(--ov-ink);
+}
+.workspace:not(.is-overview) :is(a,.ms-link,.show-provider,td button) {
+  color: var(--ov-blue);
+  text-decoration-color: #49667d;
+  text-underline-offset: 4px;
+}
+.workspace:not(.is-overview) a:hover { color: #d5f0ff; text-decoration-color: currentColor }
+.workspace:not(.is-overview) :is(.empty strong,.line strong,.hit b,output,.token-strip b,.audit-app) { color: var(--ov-ink) }
+.workspace:not(.is-overview) :is(.explain,.token-note,.token-strip,.trace time,.tools p,summary span,.client-head span,.client-text p,.provider-guide p,.ms-report time,.ms-live .ms-options span) { color: var(--ov-muted) }
+.workspace:not(.is-overview) :is(.line,.token-session,.token-strip,.token-strip div,.hit,.client-head,.client-entry,.ms-options,.ms-report,.session-trace .trace) { border-color: var(--ov-rule) }
+.workspace:not(.is-overview) :is(.clients,details,.privacy,.hero) { background: var(--ov-panel); border-color: var(--ov-rule) }
+.workspace:not(.is-overview) :is(.filters,.talk-filters) { gap: 10px 14px }
+.workspace:not(.is-overview) :is(input:not([type=checkbox]),select,textarea) {
+  background: var(--field);
+  border-color: var(--line);
+  color: var(--ov-ink);
+  max-width: 100%;
+  min-width: 0;
+  caret-color: var(--ov-blue);
+}
+.workspace:not(.is-overview) :is(input,textarea)::placeholder { color: #8b96a6; opacity: 1 }
+.workspace:not(.is-overview) :is(input,textarea,select):focus { border-color: var(--ov-blue) }
+.workspace:not(.is-overview) input[type=checkbox] { accent-color: var(--ov-blue) }
+.workspace:not(.is-overview) button {
+  color: #dce3ed;
+  background: #1b212a;
+  border-color: #36414f;
+  box-shadow: none;
+}
+.workspace:not(.is-overview) button:not(:disabled):hover { background: #252f3b; color: #fff; border-color: #546478 }
+.workspace:not(.is-overview) :is(.talk .ink,.rulebody button,.ms-import .ms-primary,.client-toggle,.actions .primary,.title button) {
+  background: var(--ov-blue);
+  border-color: transparent;
+  color: #091821;
+  font-weight: 600;
+}
+.workspace:not(.is-overview) :is(.talk .ink,.rulebody button,.ms-import .ms-primary,.client-toggle,.actions .primary,.title button):not(:disabled):hover {
+  background: #c1e8ff;
+  color: #091821;
+}
+.workspace:not(.is-overview) button:disabled { opacity: .55; cursor: not-allowed }
+.workspace:not(.is-overview) .scroll { scrollbar-color: #424b57 var(--ov-panel) }
+.workspace:not(.is-overview) :is(th,td) { border-color: var(--ov-rule); font-variant-numeric: tabular-nums }
+.workspace:not(.is-overview) th { background: var(--key); color: #c3cedd; font-weight: 500 }
+.workspace:not(.is-overview) td { color: #dce3ed }
+.workspace:not(.is-overview) td.audit-action { color: #c0d2e8 }
+.event-session :is(.event-session-name,a) {
+  width: clamp(220px,23vw,350px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.event-session-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--ov-ink);
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+.event-session-name.is-missing { color: var(--ov-muted); font-weight: 400 }
+.event-session-name small { margin-right: 6px; padding: 2px 5px; font-weight: 400; white-space: nowrap }
+.event-session a { display: block; font-size: 12px; line-height: 1.6 }
+@media (max-width:760px) {
+  .event-session :is(.event-session-name,a) { width: min(64vw,270px) }
+  .event-session-name { -webkit-line-clamp: 3 }
+}
+.workspace:not(.is-overview) tbody tr:is(:hover,:focus-within) { background: var(--hover) }
+.workspace:not(.is-overview) :is(.scroll td span,small,.client-text h3 span) { background: #1a2a34; color: #a8ddff }
+.workspace:not(.is-overview) .token-table td small { color: #b6c3d4; background: transparent; padding-inline: 0 }
+.workspace:not(.is-overview) :is(.bad,td span.bad,.scroll td span.bad) { background: var(--alert-bg); color: var(--alert-ink) }
+.workspace:not(.is-overview) .trace td span:not(.bad) { color: var(--success) }
+.workspace:not(.is-overview) .line { color: #ccd5e1 }
+.workspace:not(.is-overview) .session-trace th { color: #c0cbd9 }
+.workspace:not(.is-overview) .token-strip b { font-variant-numeric: tabular-nums }
+.workspace:not(.is-overview) .token-strip div:first-child b { color: var(--ov-blue) }
+
+/* Conversation history and import previews. */
+.workspace .talk { --edge: var(--ov-rule); --ink: var(--ov-ink); --muted: #acb7c7; --hit: #ffc28c }
+.workspace .ms-import { --paper: var(--ov-panel); --ink: var(--ov-ink); --quiet: #acb7c7; --rule: var(--ov-rule); --warn: #ffbe85 }
+.workspace .ms-import .ms-file { background: var(--field) }
+.workspace .ms-import .ms-ok { color: var(--success) }
+.workspace .ms-import .ms-primary { color: #091821 }
+.workspace:not(.is-overview) .talk-list button { background: #0e1014; border-color: var(--ov-rule); color: var(--ov-ink); overflow-wrap: anywhere }
+.workspace:not(.is-overview) .talk-list button[aria-pressed=true] { background: #172531; box-shadow: inset 3px 0 var(--ov-blue); color: var(--ov-blue) }
+.workspace .talk-list button[aria-pressed=true] :is(time,span) { color: #bfd1e3 }
+.workspace .talk-counts b { color: var(--ov-ink) }
+.workspace :is(.utterance p,.ms-bubble .ms-copy) { color: #e7edf5; background: #171c23; border-color: #2a323e }
+.workspace :is(.utterance.mine p,.ms-from-user .ms-copy) { background: #152838; border-color: #25445c; color: #e1f2ff }
+.workspace .ms-records .ms-copy > p { color: inherit }
+.workspace .hit-text { background: #34251c; color: #ffbd87; border-color: #67432d }
+.workspace mark { color: #fff1c9; background: #705319; border-radius: 2px }
+.workspace .talk-meta { flex-wrap: wrap }
+.workspace :is(.ms-import,.talk,.transcript,.ms-heading,.ms-file,.ms-copy,.talk-grid > *,.client-text,.provider-guide,.rulebody > *) { min-width: 0; overflow-wrap: anywhere }
+.workspace .ms-import :is(details,.ms-copy details) { border-color: var(--ov-rule) }
+.workspace .ms-import .ms-copy details { background: transparent }
+
+/* Integrations and rule editor. */
+.workspace .clients .client-text h3 .online { color: var(--success); background: #133128 }
+.workspace:not(.is-overview) .clients .show-provider { color: var(--ov-blue); background: transparent }
+.workspace .provider-guide > div { background: var(--key) }
+.workspace .hero { border: 1px solid var(--ov-rule); border-bottom: 0 }
+.workspace .hero i { background: var(--ov-blue); color: #091821 }
+.workspace .hero p,.workspace .hero .steps,.workspace .hero .signal-status { color: #bdc8d7; overflow-wrap: anywhere }
+.workspace .hero pre { background: var(--field); color: #c2e4fa; padding: 14px; border-radius: 6px; max-width: 100%; overflow: auto }
+.workspace .hero > *, .workspace .clients .field > * { min-width: 0 }
+.workspace .hero .actions .ghost { color: var(--ov-blue); background: transparent }
+.workspace .hero .signal path[stroke="#ffffff"] { stroke: var(--ov-blue) }
+.workspace .hero .signal circle[fill="#ffffff"] { fill: var(--ov-blue) }
+.workspace .privacy summary small { background: #1a2a34; color: var(--ov-blue) }
+.workspace .rulebody textarea { resize: vertical; min-height: 98px }
+.workspace .rulebody :is(output,.hit b) { color: var(--ov-blue) }
+.workspace .rulebody h3 { margin-top: 12px }
+.workspace .rulebody p { color: #b1bdcd; line-height: 1.7 }
+.workspace summary { overflow-wrap: anywhere }
+@media(max-width:950px) {
+  #app > .workspace { min-height: auto }
+  #app > .workspace header .bar { padding-block: 12px }
+}
+@media(max-width:760px) {
+  .workspace:not(.is-overview) .filters { padding: 14px; flex-wrap: wrap }
+  .workspace:not(.is-overview) .filters input[type=search] { flex: 1 1 100%; width: 100% }
+  .workspace:not(.is-overview) .filters > * { max-width: 100%; overflow-wrap: anywhere }
+  .workspace:not(.is-overview) .trace td:last-child { color: var(--ov-muted) }
+  .workspace :is(.pad,.rulebody,summary) { padding-inline: 15px }
+  .workspace .talk-title { gap: 6px }
+  .workspace .talk-filters input[type=search] { min-width: 0 }
+  .workspace .rulebody { grid-template-columns: minmax(0,1fr) }
+  .workspace .hero .actions { gap: 8px }
+  .workspace .token-strip { padding-inline: 14px }
+}

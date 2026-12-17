@@ -1,0 +1,29 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:17863
+processors:
+  redaction:
+    allow_all_keys: false
+    allowed_keys: [event.name, audit.turn, conversation.id, conversation_id, thread.id, tool.name, tool_name, success, tool.success, call_id, tool.call_id, duration_ms, tool.duration_ms, model]
+    blocked_values: ['1[3-9][0-9]{9}', '(?i)sk-[a-z0-9_-]{8,}', '[1-9][0-9]{16}[0-9Xx]', '(?i)(password|pwd|api_key)[=:].+']
+    summary: silent
+exporters:
+  otlphttp:
+    endpoint: http://127.0.0.1:17862/filtered
+    encoding: json
+    compression: none
+    sending_queue:
+      enabled: false
+    retry_on_failure:
+      enabled: false
+service:
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [redaction]
+      exporters: [otlphttp]
