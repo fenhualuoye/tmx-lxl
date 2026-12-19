@@ -24,8 +24,10 @@ pub fn search(db:&mut Store,policy:&Policy,q:&V)->Result<V>{
     "usage"=>g.uses.push(v),
     _=>{
       g.chat_time=g.chat_time.max(time(&v));
-      let hits=if v["hits"].as_array().is_some_and(|a|!a.is_empty()){v["hits"].clone()}else{json!(policy.check(txt(&v["text"])))};
-      let text=if hits==json!([]){v["text"].clone()}else{V::Null};
+      let mut protected=v.clone();
+      super::content::protect_view(&mut protected,policy);
+      let hits=protected["hits"].clone();
+      let text=protected["text"].clone();
       let mut m=json!({"id":v["id"],"role":v["role"],"time":v["time"],"hits":hits,"text":text});
       if let Some(turn)=v.get("turn"){m["turn"]=turn.clone()}
       g.items.push(m)

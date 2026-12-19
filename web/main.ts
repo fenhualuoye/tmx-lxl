@@ -1,3 +1,4 @@
+import RiskView from './risk-view'
 import {copilotActivity} from './copilot-activity'
 import EnterpriseCopilot from './m365-view'
 import {enterprise,personal,isMicrosoft} from './m365-interactions.mjs'
@@ -10,7 +11,7 @@ import './console-dark.css'
 import {createApp,ref,computed} from 'vue/dist/vue.esm-bundler.js'
 type ChatMeta={chat?:boolean,chatKey?:string,chatStatus?:string,all?:number,counted?:number}
 type Row=ChatMeta & {source?:string,id:string,user:string,session:string,sessionTitle?:string|null,titleSource?:'native'|'preview'|null,tool:string,time:number,ms:number,ok:boolean,model:string|null,tokens:number|null,alarm?:boolean}
-createApp({components:{EnterpriseCopilot,RecentActivity,TrendChart,AgentShare,MicrosoftHistory,DialogueView},setup(){
+createApp({components:{RiskView,EnterpriseCopilot,RecentActivity,TrendChart,AgentShare,MicrosoftHistory,DialogueView},setup(){
 const agentSummary=ref({groups:[] as {source:string,session:string}[],loading:true,error:false})
 function updateSummary(next:Partial<typeof agentSummary.value>){
  agentSummary.value={...agentSummary.value,...next}
@@ -39,7 +40,9 @@ const originFilter=ref('')
 const fromAgent=(e:{source?:string})=>!originFilter.value||(originFilter.value==='ms'?isMicrosoft(e.source):originFilter.value==='personal'?personal.includes(e.source):(e.source||'codex')===originFilter.value)
 const combinedEvents=computed<Row[]>(()=>[...data.value,...ms.items.value.events].sort((a,b)=>(b.time||0)-(a.time||0)))
 const rows=computed(()=>combinedEvents.value.filter(e=>fromAgent(e)&&(!focus.value||focus.value===e.user+'/'+e.session)&&[e.user,e.session,e.sessionTitle?.trim()||'未提供标题',e.tool,e.model||'',sourceText(e),e.chatStatus||''].some(x=>x.toLowerCase().includes(q.value.trim().toLowerCase()))&&(!mode.value||(!e.chat&&(mode.value==='fail'?!e.ok:e.alarm)))))
-const native=location.port==='17862',info=ref<any>({}),msg=ref(''),busy=ref(false)
+const sandbox=location.port==='17870'
+const riskView=ref<any>(null),openRisks=ref(0),messageId=ref('')
+const native=sandbox||location.port==='17862',info=ref<any>({}),msg=ref(''),busy=ref(false)
 type UsageRow=ChatMeta & {source?:string,id:string,user:string,session:string,model:string|null,time:number,input:number|null,output:number|null,cached:number|null,reasoning:number|null,total:number|null}
 const responses=ref<UsageRow[]>([])
 const usageError=ref(false)
@@ -130,6 +133,7 @@ const msState=computed(()=>{
 const localPost=(url:string,content=false)=>fetch(url,{method:'POST',headers:{'X-Audit-Action':'local','X-Audit-Content':content?'yes':'no'}})
 let clientGeneration=0
 async function readClients(){
+ if(sandbox)return
  const version=++clientGeneration
  try{
   const r=await fetch('/desktop/status',{cache:'no-store'})
@@ -209,7 +213,7 @@ const menu=[
  ['tools','工具接入','M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4'],
  ['rules','敏感规则','M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6'],
  ['health','系统状态','M2 12h5l3-8 4 16 3-8h5']
-].filter((_,i)=>native||i<4)
+].filter(([name],i)=>sandbox?!['tools','history','health','rules'].includes(name):native||i<4)
 const route=ref('overview'),term=ref(''),selected=ref(''),clock=ref(Date.now())
 const showEnterprise=ref(false)
 function navigate(){
@@ -217,6 +221,7 @@ function navigate(){
  const [slug,sid]=location.hash.slice(1).split('?')
  route.value=menu.find(m=>m[0]===slug)?.[0]||'overview'
  selected.value=new URLSearchParams(sid).get('id')||''
+ messageId.value=new URLSearchParams(sid).get('message')||''
  const src=new URLSearchParams(sid).get('source')||''
  originFilter.value=['events','usage','dialogues'].includes(route.value)&&['ms','personal',enterprise,...personal].includes(src)?src:''
  showEnterprise.value=route.value==='tools'&&new URLSearchParams(sid).get('demo')==='enterprise'
@@ -261,12 +266,15 @@ const bars=computed(()=>{
  return a.map(b=>({...b,height:b.n/max*100}))
 })
 const visible=computed(()=>route.value==='alerts'?alerts.value:rows.value)
-function refresh(){if(native)void ms.refresh(true);activityRef.value?.refresh();dialogueRef.value?.fetchPage();load();if(native){fetchUsage();scan();readClients();policyAction()}}
-return {showEnterprise,enterprise,originFilter,msFailed:ms.failure,msLoading:ms.loading,displayUser,chatCoverage,chatAmounts,reportedAmounts,recordTime,agentSummary,updateSummary,responses,activityRef,dialogueRef,ghBody,codexPrompt,setCodexBody,desktop,clientBusy,clientMessage,clientError,clientOffline,ghState,msState,changeClient,sourceText,peek,showProvider,copyField,provider,providerMessage,fmt,matchedUsage,usageError,sessionTotals,usageLink,selectedUsage,amounts,refresh,menu,route,term,selected,stamp,link,sessions,alerts,timeline,bars,visible,data,policy,draft,sample,result,notice,policyAction,preview,scanning,rescan,native,info,msg,busy,change,scan,rows,q,mode,status,focus,usage}
+function refresh(){riskView.value?.refresh();if(native)void ms.refresh(true);activityRef.value?.refresh();dialogueRef.value?.fetchPage();load();if(native){fetchUsage();scan();readClients();policyAction()}}
+return {sandbox,riskView,openRisks,messageId,showEnterprise,enterprise,originFilter,msFailed:ms.failure,msLoading:ms.loading,displayUser,chatCoverage,chatAmounts,reportedAmounts,recordTime,agentSummary,updateSummary,responses,activityRef,dialogueRef,ghBody,codexPrompt,setCodexBody,desktop,clientBusy,clientMessage,clientError,clientOffline,ghState,msState,changeClient,sourceText,peek,showProvider,copyField,provider,providerMessage,fmt,matchedUsage,usageError,sessionTotals,usageLink,selectedUsage,amounts,refresh,menu,route,term,selected,stamp,link,sessions,alerts,timeline,bars,visible,data,policy,draft,sample,result,notice,policyAction,preview,scanning,rescan,native,info,msg,busy,change,scan,rows,q,mode,status,focus,usage}
 },template:`<aside><a class="brand" href="#overview"><span class="wordmark" role="img" aria-label="乾元数创"></span><span>乾元ai编程审计</span></a>
-<nav><a v-for="m in menu" :key="m[0]" :href="'#'+m[0]" :aria-current="route===m[0]?'page':undefined"><svg width="19" height="19" viewBox="0 0 24 24"><path :d="m[2]"/></svg>{{m[1]}}<small v-if="m[0]==='alerts'&&alerts.length">{{alerts.length}}</small></a></nav><footer>{{native?'本机工作区':'模拟数据'}}<br>{{native?'127.0.0.1:17862':'仅供演示'}}</footer></aside>
+<nav><a v-for="m in menu" :key="m[0]" :href="'#'+m[0]" :aria-current="route===m[0]?'page':undefined"><svg width="19" height="19" viewBox="0 0 24 24"><path :d="m[2]"/></svg>{{m[1]}}<small v-if="m[0]==='alerts'&&(alerts.length+openRisks)">{{alerts.length+openRisks}}</small></a></nav><footer>{{sandbox?'隔离演示':native?'本机工作区':'模拟数据'}}<br>{{sandbox?'仅使用虚构数据':native?'127.0.0.1:17862':'仅供演示'}}</footer></aside>
 <div class="workspace" :class="{'is-overview':route==='overview'}"><header><div class="wrap bar"><strong>管理后台</strong><span> / </span>{{menu.find(m=>m[0]===route)[1]}}<span class="sync">{{status}}</span></div></header>
-<div class="wrap body"><div class="bar title"><h1>{{menu.find(m=>m[0]===route)[1]}}</h1><span v-if="!native">模拟调用，仅用于测试告警</span><button v-if="route==='tools'" @click="rescan" :disabled="scanning">{{scanning?'扫描中…':'重新扫描'}}</button><button v-else-if="route!=='history'" @click="refresh">刷新数据</button></div><dialogue-view v-if="native&&route==='dialogues'" ref="dialogueRef" :key="selected+originFilter" :initial="selected" :initial-source="originFilter===enterprise?enterprise:''"></dialogue-view><template v-if="native&&route==='history'"><p class="explain">这里管理个人版的桌面采集和 CSV 导入。<a href="#tools?demo=enterprise">查看企业版接入</a></p><microsoft-history></microsoft-history></template><template v-if="route==='tools'"><section class="clients" aria-label="Copilot 接入">
+<div class="wrap body"><div class="bar title"><h1>{{menu.find(m=>m[0]===route)[1]}}</h1><span v-if="!native">模拟调用，仅用于测试告警</span><button v-if="route==='tools'" @click="rescan" :disabled="scanning">{{scanning?'扫描中…':'重新扫描'}}</button><button v-else-if="route!=='history'" @click="refresh">刷新数据</button></div>
+<p class="qy-demo" v-if="sandbox">本机演示使用虚构数据。重启演示后，处置记录会重置。</p>
+<risk-view v-if="native&&(route==='overview'||route==='alerts')" :key="route" ref="riskView" :overview="route==='overview'" :source-text="sourceText" :stamp="stamp" :focus-id="selected" @count="openRisks=$event"></risk-view>
+<dialogue-view v-if="native&&route==='dialogues'" ref="dialogueRef" :key="selected+originFilter+messageId" :target-message="messageId" :initial="selected" :initial-source="originFilter===enterprise?enterprise:''"></dialogue-view><template v-if="native&&route==='history'"><p class="explain">这里管理个人版的桌面采集和 CSV 导入。<a href="#tools?demo=enterprise">查看企业版接入</a></p><microsoft-history></microsoft-history></template><template v-if="route==='tools'"><section class="clients" aria-label="Copilot 接入">
 <div class="client-head"><h2>Copilot 接入</h2><span>独立控制，退出后保留历史记录</span></div>
 <p v-if="clientOffline" role="alert" class="bad">无法读取接入状态。请确认本机审计服务已启动。</p>
 <article class="client-entry">
@@ -315,12 +323,12 @@ return {showEnterprise,enterprise,originFilter,msFailed:ms.failure,msLoading:ms.
 <strong v-else>已授权保存 Codex 正文</strong>
 <button :disabled="busy||(!info.content&&!codexPrompt)" @click="setCodexBody">{{info.content?"关闭正文采集":"启用正文采集"}}</button>
 <a href="#dialogues">查看对话</a>
-<p>重启 Codex 后新设置生效。未命中敏感规则的正文以明文保存，规则可能漏检。</p>
+<p>重启 Codex 后生效。按同轮问答脱敏，未配对时仅留元数据。可见文字以明文保存，规则可能漏检。</p>
 </div>
 <div class="wide" v-if="preview"><p>保存工具元数据和用量。{{info.content?"已允许上报提问和回复。":"正文上报已关闭。"}}接入前会在配置文件旁创建 .ai-audit.bak 备份。</p><pre>{{info.block}}</pre></div>
 <div class="wide" role="status" v-if="msg">{{msg}}</div></section>
 <details open><summary>本机扫描结果　{{info.tools?.length||0}} 款工具<span>其他工具仅检测安装情况</span></summary><div class="tools"><div v-for="t in info.tools"><strong>{{t[0]}}</strong><p>{{t[1]}}</p></div></div></details></template><template v-if="route==='rules'"><details class="privacy" open><summary>敏感规则管理　<small>{{policy.online?'Collector 在线':'Collector 未连接'}}</small><span>本次运行命中 {{Object.values(policy.hits||{}).reduce((a,b)=>a+b,0)}} 次</span></summary>
-<div class="rulebody"><div><h3>审计字段保护</h3><p>工具元数据按字段计数。授权采集与导入的对话按消息标记，命中后隐藏整条正文。</p><div class="hit" v-for="(n,k) in policy.hits"><strong>{{k}}</strong><b>{{n}}</b></div></div>
+<div class="rulebody"><div><h3>审计字段保护</h3><p>下列数字统计工具字段。对话另行检测商业机密、保密措辞、谈判金额和个人信息。姓名、地址等可局部遮盖，商业机密整轮隐藏。</p><div class="hit" v-for="(n,k) in policy.hits"><strong>{{k}}</strong><b>{{n}}</b></div></div>
 <div><label>内部敏感词，每行一个<textarea rows="3" v-model="draft" placeholder="输入项目代号等内部词语"></textarea></label><button @click="policyAction('save')">保存词表</button> {{notice}}
 <label>本地测试，不计入统计<input v-model="sample" placeholder="请使用虚构样本" type="password"></label><button @click="policyAction('test')">测试规则</button><output>{{result}}</output></div></div></details></template><main v-if="route==='overview'"><div class="metrics"><div v-for="(v,j) in [data.length,data.filter(e=>!e.ok).length,alerts.length,usage]" :class="{warn:v&&j===1,alarm:v&&j===2}"><svg viewBox="0 0 24 24"><path :d="['M2 12h5l3-8 4 16 3-8h5','M12 2a10 10 0 1 0 .01 0 M9 9l6 6m0-6-6 6','M12 3 2 21h20L12 3Zm0 6v5m0 3v.5','M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10'][j]"/></svg>{{['工具调用','调用失败','连续失败告警','Token 合计'][j]}}<b>{{v}}</b><a v-if="native&&j===3" href="#usage">查看明细</a></div></div>
 </main><template v-if="route==='overview'">
@@ -366,7 +374,7 @@ return {showEnterprise,enterprise,originFilter,msFailed:ms.failure,msLoading:ms.
 </table></div><p v-else>此会话暂无工具调用</p></div>
 <template v-else><div class="filters"><input type="search" aria-label="查找会话" placeholder="查找用户或会话" v-model="term"></div>
 <div class="scroll"><table><thead><tr><th>会话</th><th>AI 工具</th><th>用户</th><th>调用或对话轮次</th><th>失败次数</th><th v-if="native">会话 Token</th><th>最近活动</th></tr></thead><tbody><tr v-for="s in sessions.filter(s=>s.id.toLowerCase().includes(term.trim().toLowerCase()))"><td><a :href="link(s.latest)">{{s.latest.session}}</a></td><td class="audit-app">{{sourceText(s.latest)}}</td><td>{{displayUser(s.latest)}}</td><td>{{s.list.length}}</td><td>{{s.failed}}</td><td v-if="native"><a :href="usageLink(s.id)">{{fmt(sessionTotals.get(s.id)?.total)}}</a></td><td>{{stamp(s.latest.time)}}</td></tr></tbody></table></div><p class="empty" v-if="!sessions.some(s=>s.id.toLowerCase().includes(term.trim().toLowerCase()))">暂无匹配的会话</p></template></main>
-<p class="explain" v-if="route==='alerts'">同一用户在同一会话中，5 分钟内连续失败 3 次会触发告警。点击会话可查看前后操作。</p><main v-if="['events','alerts'].includes(route)"><template v-if="route==='events'"><p v-if="native" class="token-note">Copilot 按对话轮次展示，点击会话查看问答。会话 Token 为累计值，请勿跨行相加。 <a :href="originFilter&&originFilter!=='codex'&&originFilter!=='github-copilot'?'#usage?source='+originFilter:'#usage'">{{originFilter&&originFilter!=='codex'&&originFilter!=='github-copilot'?'查看对应 Copilot 用量':'全部 Token 用量'}}</a></p><div class="filters"><select v-if="native" v-model="originFilter" aria-label="按 AI 工具筛选"><option value="">全部 AI 工具</option><option value="ms">Microsoft Copilot 全部</option><option value="personal">Copilot 个人版</option><option value="microsoft-copilot-csv">个人版 · CSV</option><option value="microsoft-copilot-uia">个人版 · 桌面</option><option :value="enterprise">Copilot 企业版</option><option value="codex">Codex</option><option value="github-copilot">GitHub Copilot</option></select><input v-model="q" type="search" aria-label="搜索调用" placeholder="搜索会话标题、编号、工具、用户或操作"><select aria-label="调用结果" v-model="mode"><option value="">全部结果</option><option value="fail">失败</option><option value="alarm">告警</option></select><button v-if="focus" @click="focus=''">{{focus}} ×</button><button v-if="focus||mode||q||originFilter" @click="q=mode=focus=originFilter=''">清除筛选</button></div>
+<h2 v-if="route==='alerts'&&native">工具连续失败</h2><p class="explain" v-if="route==='alerts'">同一用户在同一会话中，5 分钟内连续失败 3 次会触发告警。点击会话可查看前后操作。</p><main v-if="['events','alerts'].includes(route)"><template v-if="route==='events'"><p v-if="native" class="token-note">Copilot 按对话轮次展示，点击会话查看问答。会话 Token 为累计值，请勿跨行相加。 <a :href="originFilter&&originFilter!=='codex'&&originFilter!=='github-copilot'?'#usage?source='+originFilter:'#usage'">{{originFilter&&originFilter!=='codex'&&originFilter!=='github-copilot'?'查看对应 Copilot 用量':'全部 Token 用量'}}</a></p><div class="filters"><select v-if="native" v-model="originFilter" aria-label="按 AI 工具筛选"><option value="">全部 AI 工具</option><option value="ms">Microsoft Copilot 全部</option><option value="personal">Copilot 个人版</option><option value="microsoft-copilot-csv">个人版 · CSV</option><option value="microsoft-copilot-uia">个人版 · 桌面</option><option :value="enterprise">Copilot 企业版</option><option value="codex">Codex</option><option value="github-copilot">GitHub Copilot</option></select><input v-model="q" type="search" aria-label="搜索调用" placeholder="搜索会话标题、编号、工具、用户或操作"><select aria-label="调用结果" v-model="mode"><option value="">全部结果</option><option value="fail">失败</option><option value="alarm">告警</option></select><button v-if="focus" @click="focus=''">{{focus}} ×</button><button v-if="focus||mode||q||originFilter" @click="q=mode=focus=originFilter=''">清除筛选</button></div>
 </template><div class="scroll"><table><thead><tr><th v-for="h in ['时间','AI 工具','用户','会话','操作或对话','结果','耗时','模型',native?'会话 Token（会话累计值）':'Token','记录 ID']">{{h}}</th></tr></thead>
 <tbody><tr v-for="e in visible" :key="(e.source||'codex')+'/'+e.id" :data-source="e.source||'codex'"><td>{{recordTime(e.time)}}</td><td class="audit-app">{{sourceText(e)}}</td><td>{{displayUser(e)}}</td>
 <td class="event-session">

@@ -183,6 +183,7 @@ export function createCapture({archive=createArchive(path.resolve(path.dirname(f
       clearTimeout(previous.timer)
       previous.abort.abort()
       previous.feed.clear()
+      archive.resetPending?.()
       state={...state,active:false,phase:'off',keep:false}
     }
     return status()

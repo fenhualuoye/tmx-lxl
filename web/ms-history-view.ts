@@ -68,14 +68,14 @@ export default {
   }
   async function submit(confirm=false){
     const chosen=file.value
-    if(!chosen||busy.value||(confirm&&!preview.value?.count&&!preview.value?.restored))return
+    if(!chosen||busy.value||(confirm&&!preview.value?.count&&!preview.value?.restored&&!preview.value?.redacted))return
     busy.value=true
     error.value=message.value=''
     try{
       const stats=await request(confirm?'/commit':'/preview',{file:chosen,keep:keep.value,proof:confirm?preview.value.fingerprint:undefined})
       if(confirm){
         cancel()
-        message.value='已导入 '+stats.count+' 条消息，跳过重复 '+stats.duplicates+' 条，保存正文 '+stats.savedText+' 条。'
+        message.value='新增 '+stats.count+' 条消息，补充脱敏 '+(stats.redacted||0)+' 条，跳过重复 '+stats.duplicates+' 条，保存正文 '+stats.savedText+' 条。'
         role.value=group.value=''
         hits.value=false
         await refresh()
@@ -120,7 +120,7 @@ export default {
       if(rev!==generation)return
       syncError.value=''
       syncReady.value=true
-      const updated=v.last&&(v.last.count||v.last.restored)&&v.last.at!==sync.value.last?.at
+      const updated=v.last&&(v.last.count||v.last.restored||v.last.redacted)&&v.last.at!==sync.value.last?.at
       if(v.active){target.value=v.target;interval.value=v.interval;showBody.value=v.keep;background.value=!!v.background}
       sync.value=v
       if(updated)await refresh(group.value?archive.value.page:1)
@@ -191,7 +191,7 @@ export default {
     <label class="ms-check"><input type="checkbox" v-model="background" :disabled="pending||sync.active">记住登录并后台同步</label>
     <label class="ms-check"><input type="checkbox" v-model="showBody" :disabled="pending||sync.active">保存对话正文</label>
   </div>
-  <p v-if="showBody" class="ms-warn">未命中敏感规则的提问和回复将以明文保存在本机。重复导入时可补回缺失正文。规则可能漏检。</p>
+  <p v-if="showBody" class="ms-warn">脱敏后可见的提问和回复将以明文保存在本机。重复导入时可补回缺失正文。规则可能漏检。</p>
   <p v-else>仅记录时间、角色、分组和规则命中情况。</p>
   <div class="ms-actions">
     <button class="ms-primary" v-if="!sync.active" :disabled="pending||!syncReady||!!syncError" @click="syncRequest('start')">{{showBody?'开启账户自动同步':'仅同步账户元数据'}}</button>
@@ -205,7 +205,7 @@ export default {
   <p v-if="syncReady&&!sync.last&&sync.active" class="ms-warn" role="status">本次尚未收到微软账户 CSV。{{live.active?'当前新增记录来自桌面窗口。':'桌面采集已关闭。'}}</p>
   <div v-if="sync.last" class="ms-report">
     <time>最近一次账户导入 {{formatTime(sync.last.at)}}</time><strong>新增 {{sync.last.count}} 条</strong>
-    <span>补回正文 {{sync.last.restored||0}} 条</span><span>重复 {{sync.last.duplicates}} 条</span><span>命中规则 {{sync.last.flagged}} 条</span>
+    <span>补回正文 {{sync.last.restored||0}} 条</span><span v-if="sync.last.redacted">补充脱敏 {{sync.last.redacted}} 条</span><span>重复 {{sync.last.duplicates}} 条</span><span>命中规则 {{sync.last.flagged}} 条</span>
     <time v-if="sync.next">下次导出 {{formatTime(sync.next)}}</time>
   </div>
  </main>
@@ -215,7 +215,7 @@ export default {
   <p>乾元读取 Copilot 桌面窗口中新增的问答，写入本机 Copilot-Live.csv 后导入。切换太快时可能漏掉回复。</p>
   <div class="ms-options">
    <label class="ms-check"><input type="checkbox" v-model="liveKeep" :disabled="live.active||liveBusy">保存对话正文</label>
-   <span>{{liveKeep?'未命中敏感规则的正文以明文保存在本机。':'仅保存时间、角色、分组和敏感规则命中情况。'}}</span>
+   <span>{{liveKeep?'局部脱敏后可见的文字以明文保存在本机。':'仅保存时间、角色、分组和敏感规则命中情况。'}}</span>
   </div>
   <div class="ms-actions">
    <button v-if="live.active" class="ms-primary" :disabled="liveBusy" @click="liveRequest('stop')">停止桌面采集</button>
@@ -243,17 +243,18 @@ export default {
     <div><strong>{{inputLabel}}</strong><p>只在本机处理，支持 UTF-8，单次最多 16 MB、5 万条。</p></div>
     <button class="ms-primary" :disabled="!file||busy" @click="submit(false)">{{busy?'处理中…':'预览导入'}}</button>
   </div>
-  <label class="ms-check"><input type="checkbox" v-model="keep" @change="invalidate" :disabled="busy">保存未命中敏感规则的消息正文</label>
-  <p v-if="keep" class="ms-warn">未命中规则的正文将以明文保存在本机。规则无法识别所有敏感信息，请先核对文件。</p>
+  <label class="ms-check"><input type="checkbox" v-model="keep" @change="invalidate" :disabled="busy">保存经敏感规则处理的正文</label>
+  <p v-if="keep" class="ms-warn">脱敏后可见的文字将以明文保存在本机。规则无法识别所有敏感信息，请先核对文件。</p>
   <p v-else>本次仅保存元数据。下次勾选保存正文并重新导入，可补回未命中规则的消息。</p>
   <div v-if="preview" class="ms-proof">
     <h3>导入预览</h3>
     <dl><div v-for="(label,key) in statsLabels" :key="key"><dt>{{label}}</dt><dd>{{preview[key]}}</dd></div></dl>
     <p v-if="preview.format==='C'">该格式只有提问，无法恢复回复和原始会话。</p>
     <p v-if="preview.unknown">有 {{preview.unknown}} 条消息的角色无法识别。</p>
-    <p>本次将保存 {{preview.savedText}} 条正文。命中规则的整条正文均会隐藏。</p>
-    <p v-if="!preview.count&&!preview.restored">没有可新增的消息，请检查重复和跳过数量。</p>
-    <div class="ms-actions"><button v-if="preview.count||preview.restored" class="ms-primary" :disabled="busy" @click="submit(true)">确认导入 {{preview.count+preview.restored}} 条</button>
+    <p>本次将保存 {{preview.savedText}} 条正文。个人信息可局部遮盖，商业机密会整轮隐藏。</p>
+    <p v-if="preview.redacted">本次问答匹配后，将对已有的 {{preview.redacted}} 条消息补充脱敏。隐藏的正文无法在后台恢复。</p>
+    <p v-if="!preview.count&&!preview.restored&&!preview.redacted">没有可更新的消息，请检查重复和跳过数量。</p>
+    <div class="ms-actions"><button v-if="preview.count||preview.restored||preview.redacted" class="ms-primary" :disabled="busy" @click="submit(true)">确认导入 {{preview.count+preview.restored+(preview.redacted||0)}} 条</button>
     <button :disabled="busy" @click="cancel">取消</button></div>
   </div>
   <p v-if="message||error" role="status" :class="error?'ms-warn':'ms-ok'">{{error||message}}</p>
@@ -273,8 +274,8 @@ export default {
   <div v-else-if="archive.items.length" class="ms-records">
     <article v-for="item in archive.items" :key="item.id" :class="{'ms-bubble':group,'ms-from-user':item.role==='user'}">
      <div><strong>{{labels[item.role]}}</strong><time>{{formatTime(item.time)}}</time></div>
-     <div class="ms-copy"><strong v-if="item.hits.length" class="ms-warn">已隐藏 · {{item.hits.join('、')}}</strong>
-      <span v-else-if="item.text==null">正文未保存</span><p v-else>{{item.text}}</p>
+     <div class="ms-copy"><strong v-if="item.hits.length" class="ms-warn">{{item.text?'局部脱敏':'已隐藏'}} · {{item.hits.join('、')}}</strong>
+      <p v-if="item.text">{{item.text}}</p><span v-else-if="!item.hits.length">正文未保存</span>
       <details><summary>记录来源</summary><p v-if="item.source==='microsoft-copilot-uia'">Microsoft Copilot 桌面客户端 · 采集时间 {{formatTime(item.importedAt)}}</p><p v-else>导入时间 {{formatTime(item.importedAt)}}<br>文件 SHA-256　{{item.sourceHash}}</p></details>
      </div>
      <button v-if="!group&&item.format!=='C'" @click="setGroup(item.session)" :title="item.session">查看对话 {{item.session.slice(-8)}}</button>

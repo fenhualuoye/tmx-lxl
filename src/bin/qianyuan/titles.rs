@@ -5,7 +5,7 @@ use std::{collections::{HashMap,HashSet},path::Path,fs::File,io::{BufRead,BufRea
 
 fn clean(s:&str,policy:&Policy,limit:usize)->Option<String>{
     let text=s.trim();
-    if text.is_empty() || text.len()>16000 || !policy.check(text).is_empty() ||
+    if text.is_empty() || text.len()>16000 || !super::content::safe_title(text,policy) ||
         text.contains("://") || text.contains("-----BEGIN") || text.contains('@') ||
         text.contains(":\\") || text.contains("<environment_context") ||
         text.starts_with('#') || text.starts_with('<') || text.starts_with('{') ||

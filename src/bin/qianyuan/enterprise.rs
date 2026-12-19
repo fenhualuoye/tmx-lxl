@@ -51,11 +51,13 @@ pub async fn sync(app: &App, keep: bool) -> Result<Response> {
 }
 fn ingest(db:&mut Connection, policy:&Policy, rows:&[V], keep:bool)->Result<V>{
     ensure!(rows.len()<=10000,"batch limit");
+    let mut clean=rows.to_vec();
+    if keep {super::pair::batch(&mut clean,policy);}
     let tx=db.transaction()?;
     let mut added=0;
     let mut updated=0;
     let mut hidden=0;
-    for row in rows{
+    for row in &clean{
         ensure!(row["source"]==SOURCE && matches!(row["role"].as_str(),Some("user"|"assistant"))
             && row["time"].is_i64() && row["turn"].as_str().is_some_and(|t|!t.is_empty()),"invalid record");
         let id=row["id"].as_str().ok_or_else(||anyhow::anyhow!("missing id"))?;
@@ -63,12 +65,16 @@ fn ingest(db:&mut Connection, policy:&Policy, rows:&[V], keep:bool)->Result<V>{
             [SOURCE,id],|r|r.get(0)).optional()?;
         let previous:V=old.as_deref().map(serde_json::from_str).transpose()?.unwrap_or(V::Null);
         let text=row["text"].as_str().filter(|_|keep);
-        // Replaying metadata cannot erase or unmask a previously processed message.
-        if old.is_some() && (text.is_none()||previous["hits"].as_array().is_some_and(|v|!v.is_empty())){continue;}
-        let hits=text.map(|s|policy.check(s)).unwrap_or_default();
-        if !hits.is_empty(){hidden+=1;}
+        // A later full turn may require hiding an earlier, partially masked message.
+        // Never restore previously hidden text on a narrower replay.
+        let new_hidden=text.is_none()&&row["hits"].as_array().is_some_and(|a|!a.is_empty());
+        let was_flagged=previous["hits"].as_array().is_some_and(|v|!v.is_empty());
+        if old.is_some() && (!keep || (text.is_none()&&!new_hidden)
+            || (was_flagged&&(!new_hidden||previous["text"].is_null()))){continue;}
+        let hits=if keep{row["hits"].clone()}else{json!([])};
+        if keep&&text.is_none()&&hits!=json!([]){hidden+=1;}
         let safe=json!({"source":SOURCE,"session":row["session"],"id":id,"time":row["time"],
-            "turn":row["turn"],"role":row["role"],"hits":hits,"text":text.filter(|_|hits.is_empty())});
+            "turn":row["turn"],"role":row["role"],"hits":hits,"text":text});
         let n=store::save(&tx,"messages",&safe)?;
         if old.is_none(){added+=n}else{updated+=n}
     }
@@ -79,6 +85,19 @@ fn ingest(db:&mut Connection, policy:&Policy, rows:&[V], keep:bool)->Result<V>{
 mod tests{
     use super::*;
     use crate::{dialogue,store::Store};
+    #[test]
+    fn later_full_turn_can_hide_partial_text_without_restoring_it()->Result<()>{
+        let mut db=Store::demo()?;
+        let policy=Policy::empty();
+        let q=json!({"session":"s","source":SOURCE,"turn":"t","id":"q","time":1,"role":"user","text":"请联系张小明，核对合同"});
+        let a=json!({"session":"s","source":SOURCE,"turn":"t","id":"a","time":2,"role":"assistant","text":"合计350万元"});
+        ingest(&mut db.conn,&policy,std::slice::from_ref(&q),true)?;
+        assert!(db.rows("messages")?[0]["text"].as_str().unwrap().contains("姓名已隐藏"));
+        ingest(&mut db.conn,&policy,&[q.clone(),a],true)?;
+        ingest(&mut db.conn,&policy,&[q],true)?;
+        assert!(db.rows("messages")?.iter().all(|r|r["text"].is_null()));
+        Ok(())
+    }
     #[test]
     fn enterprise_replay_privacy_pairing_and_rollback()->Result<()>{
         let root=std::env::temp_dir().join(format!("qy-graph-test-{}",std::process::id()));

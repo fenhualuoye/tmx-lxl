@@ -8,15 +8,16 @@ static RULES:LazyLock<Vec<(&'static str,Regex)>>=LazyLock::new(||[
     ("数据库密码",r#"(?i)(password|pwd|passwd|db_pass)["' ]*[:=]|(mysql|postgres(ql)?|redis)://[^/]+@"#),
     ("API 密钥",r#"(?i)sk-[\w-]{8,}|gh[pousr]_[\w-]{8,}|AKIA[A-Z0-9]{16}|(api[_-]?key|access_token|bearer)["'\s:=]+."#),
 ].into_iter().map(|(k,v)|(k,Regex::new(v).unwrap())).collect());
-pub struct Policy{file:PathBuf,pub words:Vec<String>,lower:Vec<String>,pub hits:V}
+pub struct Policy{pub pending:super::pair::Pending,file:PathBuf,pub words:Vec<String>,lower:Vec<String>,pub hits:V}
 impl Policy{
+ pub fn empty()->Self{Self{file:PathBuf::new(),words:vec![],lower:vec![],hits:json!({}),pending:Default::default()}}
  pub fn new(root:&Path)->Result<Self>{
   let file=root.join("audit-words.json");
   let words:Vec<String>=if file.try_exists()?{serde_json::from_slice(&fs::read(&file)?)?}else{vec![]};
   let mut hits=json!({"内部敏感词":0});
   for (key,_) in RULES.iter(){hits[*key]=json!(0)}
   let lower=words.iter().map(|s|s.to_lowercase()).collect();
-  Ok(Self{file,words,lower,hits})
+  Ok(Self{pending:Default::default(),file,words,lower,hits})
  }
  pub fn check(&self,s:&str)->Vec<&'static str>{
   let mut found:Vec<_>=RULES.iter().filter(|(_,r)|r.is_match(s)).map(|(k,_)|*k).collect();
@@ -39,6 +40,7 @@ impl Policy{
   fs::write(&tmp,serde_json::to_vec(&next)?)?;
   fs::rename(tmp,&self.file)?;
   self.lower=next.iter().map(|w|w.to_lowercase()).collect();
+  self.pending.clear();
   self.words=next;
   Ok(())
  }

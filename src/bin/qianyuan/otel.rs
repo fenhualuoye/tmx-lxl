@@ -74,9 +74,8 @@ pub fn ingest(conn:&mut Connection,pol:&mut Policy,doc:&V,allow:bool,filtered:bo
   if allow&&!filtered&&matches!(name,"codex.user_prompt"|"codex.agent_response"){
     let (role,body)=if name=="codex.user_prompt"{("user",get(&a,&["prompt","user_prompt","user.prompt"]))}else{("assistant",get(&a,&["response","agent_response","agent.response","message","response_text"]))};
     if !body.trim().is_empty()&&!matches!(body.trim().to_lowercase().as_str(),"redacted"|"<redacted>"|"[redacted]"){
-      let hits=if body.encode_utf16().count()>200000{vec!["消息过长"]}else{pol.check(body)};
       let id=hash(json!(["codex",session,turn.as_ref().map_or(json!(time),|v|json!(v)),role,if turn.is_some(){""}else{body}]));
-      save(&tx,"messages",&json!({"id":id,"source":"codex","session":session,"time":time,"turn":turn,"role":role,"hits":hits,"text":hits.is_empty().then_some(body)}))?;
+      super::pair::receive(&tx,pol,json!({"id":id,"source":"codex","session":session,"time":time,"turn":turn,"role":role,"hits":[],"text":body}))?;
     }
   }
   if name=="codex.sse_event"&&!filtered{

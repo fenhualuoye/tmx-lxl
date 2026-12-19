@@ -1,3 +1,4 @@
+import {protect,csvTurns,deskTurns} from './content-archive.mjs'
 import {createSync} from './ms-sync.mjs'
 import {liveCsv} from './ms-live-csv.mjs'
 import { createServer } from 'node:http'
@@ -52,6 +53,8 @@ function overlaps(incoming,current,other){
 }
 
 export function createArchive(directory, classify=classifyImportedText) {
+  const secure=classify===classifyImportedText
+  const pairs=deskTurns()
   const ledger = path.join(directory,'microsoft-history','messages.json')
   function read() {
     if (!fs.existsSync(ledger)) return []
@@ -75,28 +78,45 @@ export function createArchive(directory, classify=classifyImportedText) {
     const oldRows=new Map(current.map(r=>[r.id,r]))
     const seen=new Set(oldRows.keys())
     const restore=new Map()
+    const redactions=new Map()
     const hash=digest(data)
     const check=classify()
     let parsed
-    try { parsed=parseMicrosoftCSV(data,check,keep) }
+    try {
+      parsed=secure?parseMicrosoftCSV(data,()=>[],true):parseMicrosoftCSV(data,check,keep)
+      if(secure)parsed.rows=protect(csvTurns(parsed.rows),directory,keep)
+    }
     catch { throw publicError(422,'无法识别文件，请使用微软导出的 UTF-8 CSV，检查表头、引号和行数。') }
     const next=[]
     const matched=overlaps(parsed.rows,current,'microsoft-copilot-uia')
+    // A later export can supply the other half of an already imported message.
+    // Recheck only actual pairs. Never repopulate text that was hidden before.
+    const roles=new Map()
+    if(secure)for(const {turn,role} of parsed.rows){
+      roles.set(turn,(roles.get(turn)||0)|(role==='user'?1:role==='assistant'?2:0))
+    }
     for(const row of parsed.rows){
       if(!seen.has(row.id)&&matched.has(row.id))continue
       if(seen.has(row.id)){
         const old=oldRows.get(row.id)
-        if(keep&&old&&old.text==null&&!old.hits.length&&!row.hits.length&&row.text!=null){restore.set(row.id,row.text)}
+        if(old?.source==='microsoft-copilot-csv'&&roles.get(row.turn)===3&&row.hits.length&&!row.hits.includes('内容检测未完成')){
+          const hits=[...new Set([...old.hits,...row.hits])]
+          const text=old.text==null?null:!old.hits.length||old.text===row.text?row.text:null
+          if(old.text!==text||old.hits.length!==hits.length||old.turn!==row.turn){
+            redactions.set(row.id,{hits,text,turn:row.turn})
+          }
+        }else if(keep&&old&&old.text==null&&!old.hits.length&&!row.hits.length&&row.text!=null){restore.set(row.id,row.text)}
         continue
       }
       seen.add(row.id)
       const {id,session,time,role,hits}=row
-      next.push({id,session,time,role,hits,text:keep&&!hits.length?row.text:null})
+      next.push({id,session,time,role,hits,text:keep?row.text:null,...(row.turn?{turn:row.turn}:{})})
     }
-    const stats={format:parsed.format,skipped:parsed.skipped,duplicates:parsed.rows.length-next.length-restore.size,hash,keep,...summary(next),restored:restore.size}
+    const stats={format:parsed.format,skipped:parsed.skipped,duplicates:parsed.rows.length-next.length-restore.size-redactions.size,hash,keep,...summary(next),restored:restore.size,redacted:redactions.size}
     stats.savedText+=restore.size
-    const fingerprint=digest(JSON.stringify([stats,next,[...restore.keys()]]))
-    return {stats,current,next,fingerprint,restore}
+    stats.flagged+=redactions.size
+    const fingerprint=digest(JSON.stringify([stats,next,[...restore],[...redactions]]))
+    return {stats,current,next,fingerprint,restore,redactions}
   }
   const csv=liveCsv(path.dirname(ledger))
   function importDesktop(keep){
@@ -107,10 +127,11 @@ export function createArchive(directory, classify=classifyImportedText) {
       const next=rows.filter(r=>!matched.has(r.id)&&!seen.has(r.id)&&seen.add(r.id))
       if(next.length)persist([...current,...next])
       return summary(next)
-    })
+    },secure?rows=>protect(rows,directory,keep):null)
   }
   return {
     importDesktop,
+    resetPending(){pairs.reset()},
     appendDesktop(rows,keep=false){
       const check=classify()
       const next=[]
@@ -118,12 +139,14 @@ export function createArchive(directory, classify=classifyImportedText) {
         const {id,session,time,role,text}=row
         if(!/^[a-f0-9]{64}$/.test(id)||!/^[-a-f0-9]{36}$/.test(session)||!Number.isSafeInteger(time)||
            !['user','assistant'].includes(role)||typeof text!=='string'||!text.trim())throw Error('invalid desktop message')
-        const hits=text.length>200000?['消息过长']:check(text)
+        const hits=secure?[]:text.length>200000?['消息过长']:check(text)
         if(!Array.isArray(hits)||!hits.every(s=>typeof s==='string'))throw Error('classification failed')
-        next.push({id,session,time,role,hits,text:keep===true&&!hits.length?text:null})
+        next.push({id,session,time,role,hits,text:secure||keep===true&&!hits.length?text:null})
       }
       if(!next.length)return summary([])
-      csv.stage(next)
+      const safe=secure?protect(pairs.take(next),directory,keep===true):next
+      if(!safe.length)return null
+      csv.stage(safe)
       return importDesktop(keep)
     },
     preview(data,keep=false){
@@ -134,9 +157,12 @@ export function createArchive(directory, classify=classifyImportedText) {
       const result=analyze(data,keep)
       if(!fingerprint||fingerprint!==result.fingerprint)
         throw publicError(409,'文件、已有记录或规则已变化，请重新预览。')
-      const {stats,current,next,restore}=result
-      if(!next.length&&!restore.size)return stats
-      for(const row of current)if(restore.has(row.id))row.text=restore.get(row.id)
+      const {stats,current,next,restore,redactions}=result
+      if(!next.length&&!restore.size&&!redactions.size)return stats
+      for(const row of current){
+        if(restore.has(row.id))row.text=restore.get(row.id)
+        if(row.source==='microsoft-copilot-csv'&&redactions.has(row.id))Object.assign(row,redactions.get(row.id))
+      }
       const importedAt=Date.now()
       const batch=next.map(row=>({...row,source:'microsoft-copilot-csv',sourceHash:stats.hash,format:stats.format,importedAt}))
       persist([...current,...batch])
@@ -157,11 +183,12 @@ export function createArchive(directory, classify=classifyImportedText) {
       const pages=Math.max(1,Math.ceil(accessible.length/pageSize))
       const page=Math.min(pages,Math.max(1,parseInt(params.get('page'),10)||1))
       const check=classify()
-      const items=accessible.slice((page-1)*pageSize,page*pageSize).map(row=>{
+      let items=accessible.slice((page-1)*pageSize,page*pageSize).map(row=>{
         if(row.text==null)return row
         const hits=check(row.text)
         return hits.length?{...row,text:null,hits}:row
       })
+      if(secure)items=protect(items,directory,true)
       return {summary:summary(all),total:accessible.length,page,pages,items}
     }
   }

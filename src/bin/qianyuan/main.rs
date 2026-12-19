@@ -1,3 +1,7 @@
+mod demo;
+mod content;
+mod pair;
+mod risks;
 mod store;
 mod config;
 mod desktop;
@@ -8,6 +12,8 @@ mod policy;
 mod titles;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod risk_tests;
 use anyhow::{Result,Context,ensure};
 use axum::{Router,body::Bytes,extract::{State,DefaultBodyLimit},http::{HeaderMap,Method,Uri,StatusCode,header},response::{IntoResponse,Response},Json};
 use serde_json::{json,Value as V};
@@ -19,7 +25,7 @@ use policy::Policy;
 struct Core{store:Store,policy:Policy,config:Config,last:u64}
 #[derive(Clone)]
 struct App{
- core:Arc<Mutex<Core>>,desktop:Option<desktop::Desktop>,host:String,root:PathBuf,http:reqwest::Client,preview:bool,
+ core:Arc<Mutex<Core>>,desktop:Option<desktop::Desktop>,host:String,root:PathBuf,http:reqwest::Client,preview:bool,demo:bool,
 }
 fn answer(code:u16,v:V)->Response{(StatusCode::from_u16(code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),Json(v)).into_response()}
 fn error(code:u16)->Response{answer(code,json!({}))}
@@ -47,8 +53,19 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
  if val("host")!=app.host||(h.contains_key("origin")&&origin!=local){return Ok(error(403))}
  let lock=||app.core.lock().map_err(|_|anyhow::anyhow!("storage locked"));
  if get&&path=="/"{
-    let html=std::fs::read(app.root.join("web/dist/index.html"))?;
+    let bundled=std::env::current_exe()?.with_file_name("audit-ui.html");
+    let html=std::fs::read(if bundled.is_file(){bundled}else{app.root.join("web/dist/index.html")})?;
     return Ok(([(header::CONTENT_TYPE,"text/html;charset=utf-8")],html).into_response())
+ }
+ if app.demo{
+    match path{
+        "/events" if get=>return Ok(answer(200,V::Array(lock()?.store.rows("events")?))),
+        "/status" if get=>return Ok(answer(200,json!({"state":"隔离演示","tools":[]}))),
+        "/rules/status" if get=>return Ok(answer(200,json!({"words":[],"hits":{},"online":false}))),
+        "/usage" if get=>return Ok(answer(200,json!([]))),
+        "/risks/list"|"/risks/review"|"/dialogues/search"|"/rules/test" if local_action=>{},
+        _=>return Ok(error(403))
+    }
  }
  if app.preview&&!get&&path!="/dialogues/search"&&path!="/rules/test"{return Ok(error(403))}
  if get{
@@ -103,6 +120,15 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
  }
  if !local_action{return Ok(error(403))}
  match path{
+   "/risks/list"=>{
+      let mut c=lock()?;
+      c.store.sync_ms()?;
+      Ok(answer(200,json!({"items":risks::list(&c.store)?})))
+   }
+   "/risks/review"=>{
+      if body.len()>1024{return Ok(error(413))}
+      risks::review(&mut lock()?.store,&serde_json::from_slice(body)?)
+   }
    "/enterprise/sync"=>{
       if !body.is_empty(){return Ok(error(400))}
       return enterprise::sync(app,val("x-audit-content")=="yes").await
@@ -110,7 +136,9 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
    "/rules/test"=>{
       if body.len()>16384{return Ok(error(413))}
       let value:String=serde_json::from_slice(body)?;
-      Ok(answer(200,json!({"matched":lock()?.policy.check(&value)})))
+      let mut rows=[json!({"role":"user","text":value})];
+      content::sanitize(&mut rows,&lock()?.policy);
+      Ok(answer(200,json!({"matched":rows[0]["hits"]})))
    }
    "/dialogues/search"=>{
       if body.len()>4096{return Ok(error(413))}
@@ -123,6 +151,7 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
      if path.ends_with("/on")&&val("x-audit-content")!="yes"{return Ok(error(403))}
      let mut c=lock()?;
      let result=c.config.update(path)?;
+     c.policy.pending.clear();
      if matches!(path,"/connect"|"/disconnect"){c.last=0}
      Ok(answer(200,result))
    }
@@ -132,13 +161,16 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
 #[tokio::main]
 async fn main()->Result<()>{
  let args:Vec<String>=std::env::args().skip(1).collect();
- ensure!(args.iter().all(|a|matches!(a.as_str(),"--preview"|"--track-ms"|"--check")),"invalid arguments");
+ if args==["--sanitize-batch"]{return pair::worker();}
+ ensure!(args.iter().all(|a|matches!(a.as_str(),"--preview"|"--track-ms"|"--check"|"--risk-demo")),"invalid arguments");
  let has=|s:&str|args.iter().any(|v|v==s);
  let preview=has("--preview");
+ let demo=has("--risk-demo");
+ ensure!(!demo||args.len()==1,"demo is isolated");
  let root=std::env::current_exe()?.ancestors().nth(3)
     .filter(|p|p.join("web/desktop-bridge.mjs").is_file())
     .map(|p|p.to_path_buf()).unwrap_or_else(||PathBuf::from(env!("CARGO_MANIFEST_DIR")));
- let host=format!("127.0.0.1:{}",if preview{17864}else{17862});
+ let host=format!("127.0.0.1:{}",if demo{17870}else if preview{17864}else{17862});
  let db=if preview||has("--check"){root.join("target/preview-audit.sqlite3")}else{root.join("data/audit.sqlite3")};
  if has("--check"){
     let check=Store::open(&root,&db)?;
@@ -146,22 +178,23 @@ async fn main()->Result<()>{
     return Ok(());
  }
  let listener=tokio::net::TcpListener::bind(&host).await.context("address in use")?;
- let store=Store::open(&root,&db)?;
+ let store=if demo{Store::demo()?}else{Store::open(&root,&db)?};
+ let policy=if demo{Policy::empty()}else{Policy::new(&root)?};
+ if demo{demo::seed(&store,&policy)?;}
  println!("SQLite {}",store.counts()?);
- let policy=Policy::new(&root)?;
  let config=Config::new()?;
  let last=store.conn.query_row("SELECT coalesce(max(time),0) FROM (SELECT time FROM events WHERE source='codex' UNION ALL SELECT time FROM usage WHERE source='codex')",[],|r|r.get(0))?;
  let core=Arc::new(Mutex::new(Core{store,policy,config,last}));
- let desktop=if preview{None}else{Some(desktop::Desktop::start(&root,core.clone(),has("--track-ms")).await?)};
+ let desktop=if preview||demo{None}else{Some(desktop::Desktop::start(&root,core.clone(),has("--track-ms")).await?)};
  let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(5)).build()?;
- if !preview{
+ if !preview&&!demo{
     let data=core.clone();
     tokio::spawn(async move{
       let mut timer=tokio::time::interval(Duration::from_secs(3));
-      loop{timer.tick().await;if let Ok(mut c)=data.lock(){if c.store.sync_ms().is_err(){eprintln!("Microsoft archive sync pending")}}}
+      loop{timer.tick().await;if let Ok(mut c)=data.lock(){c.policy.pending.expire();if !c.config.consent(){c.policy.pending.clear();}if c.store.sync_ms().is_err(){eprintln!("Microsoft archive sync pending")}}}
     });
  }
- let app=App{core,desktop,host,root,http,preview};
+ let app=App{core,desktop,host,root,http,preview,demo};
  let router=Router::new().fallback(route).layer(DefaultBodyLimit::max(4*1024*1024)).with_state(app);
  axum::serve(listener,router).with_graceful_shutdown(async{let _=tokio::signal::ctrl_c().await;}).await?;
  Ok(())

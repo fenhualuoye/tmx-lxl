@@ -202,7 +202,7 @@ export function createSync(archive,launch=openEdge){
       finally{bytes.fill(0)}
       s.failures=0
       const at=Date.now()
-      const last={at,count:stats.count,restored:stats.restored,duplicates:stats.duplicates,skipped:stats.skipped,flagged:stats.flagged,savedText:stats.savedText}
+      const last={at,count:stats.count,restored:stats.restored,redacted:stats.redacted||0,duplicates:stats.duplicates,skipped:stats.skipped,flagged:stats.flagged,savedText:stats.savedText}
       s.visited.clear()
       s.waitFrom=s.nextExport=at+s.interval*1000
       update(s,{last})

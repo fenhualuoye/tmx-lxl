@@ -15,8 +15,8 @@ function sameMessages(before:any,after:any){
   })
 }
 export default {
- props:{initial:String,initialSource:String},
- setup(props:{initial:string,initialSource:string}){
+ props:{initial:String,initialSource:String,targetMessage:String},
+ setup(props:{initial:string,initialSource:string,targetMessage:string}){
   const list=ref<any[]>([]), detail=ref<any>(null), key=ref(props.initial||'')
   const pending=ref(true), error=ref(''), flagged=ref(false),source=ref(props.initialSource||''),word=ref(''),applied=ref('')
   const selected=computed(()=>list.value.find(x=>x.key===key.value))
@@ -59,7 +59,7 @@ export default {
         await nextTick()
         const box=document.getElementById('transcript')
         if(box)box.scrollTop=0
-        if(applied.value||flagged.value)document.getElementById('msg-'+selected.value.first)?.scrollIntoView({block:'nearest'})
+        if(props.targetMessage||applied.value||flagged.value)document.getElementById('msg-'+(props.targetMessage||selected.value.first))?.scrollIntoView({block:'nearest'})
       }
     }catch{if(version===latest){error.value='读取对话失败，请检查本机服务后重试。';setDetail(null)}}
     finally{if(version===latest)pending.value=false}
@@ -110,19 +110,19 @@ export default {
        <span v-else>{{estimateFailed?'计算失败，请刷新数据重试。':'正在计算…'}}</span>
       </div>
       <p v-if="estimate&&!estimate.counted">暂无可计入的问答正文。</p>
-      <p>本机仅统计可见的提问和回复，不含系统提示、重复上下文和附件。微软未提供实际用量。</p>
+      <p>本机仅统计未命中规则的可见问答，跳过已脱敏消息、系统提示、重复上下文和附件。微软未提供实际用量。</p>
       <p>{{selected.source===enterprise?'时间取自 Microsoft Graph，问答按请求编号关联。':selected.source==='microsoft-copilot-uia'?'桌面聊天时间为本机采集时间。':'个人账户 CSV 按对话标题分组。'}}</p>
      </div>
      <p v-if="!turns.length" class="empty">该会话没有保存正文。<a href="#tools">查看采集设置</a></p>
      <article class="exchange" v-for="turn in turns" :key="turn.id">
-      <div v-for="m in turn.messages" :key="m.id" :id="'msg-'+m.id" class="utterance" :class="{mine:m.role==='user'}">
+      <div v-for="m in turn.messages" :key="m.id" :id="'msg-'+m.id" class="utterance" :class="{mine:m.role==='user'}" :style="m.id===targetMessage?{outline:'2px solid #f6c16c',outlineOffset:'-2px'}:{}">
        <div class="talk-meta">
         <span>{{m.role==='user'?'用户':m.role==='assistant'?'助手':'未知角色'}}</span><time>{{stamp(m.time)}}</time>
         <span v-if="microsoft&&estimate&&estimate.byId[m.id]!=null">{{tokenCount(estimate.byId[m.id])}} Token</span>
        </div>
-       <strong class="hit-text" v-if="m.hits.length">正文已隐藏　{{m.hits.join('、')}}</strong>
-       <p v-else-if="m.text"><template v-for="(part,i) in highlight(m.text)"><mark v-if="i===1">{{part}}</mark><template v-else>{{part}}</template></template></p>
-       <span v-else>正文未保存</span>
+       <strong class="hit-text" v-if="m.hits.length">{{m.text?'局部脱敏':'正文已隐藏'}}　{{m.hits.join('、')}}</strong>
+       <p v-if="m.text"><template v-for="(part,i) in highlight(m.text)"><mark v-if="i===1">{{part}}</mark><template v-else>{{part}}</template></template></p>
+       <span v-else-if="!m.hits.length">正文未保存</span>
       </div>
       <div v-if="turn.responses||turn.tools.length" class="turn-facts">
        <span>{{turn.matched==='id'?'按标识关联':'按时间关联'}}</span>

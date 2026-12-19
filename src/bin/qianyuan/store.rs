@@ -23,12 +23,20 @@ pub fn save(db:&Connection,table:&str,v:&V)->Result<usize>{
     Ok(n)
 }
 impl Store{
+    pub fn demo()->Result<Self>{
+        Self::init(Path::new(""),Connection::open_in_memory()?)
+    }
     pub fn open(root:&Path,db:&Path)->Result<Self>{
         fs::create_dir_all(db.parent().context("db directory")?)?;
-        let mut conn=Connection::open(db)?;
+        Self::init(root,Connection::open(db)?)
+    }
+    fn init(root:&Path,mut conn:Connection)->Result<Self>{
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch("PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;PRAGMA trusted_schema=OFF;")?;
         let tx=conn.transaction()?;
+        tx.execute_batch("CREATE TABLE IF NOT EXISTS risk_reviews(
+            id INTEGER PRIMARY KEY,risk_id TEXT NOT NULL,state TEXT NOT NULL,reviewed_at INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS risk_reviews_by_risk ON risk_reviews(risk_id,id);")?;
         for (table,file) in TABLES.iter().zip(FILES){
             tx.execute_batch(&format!("CREATE TABLE IF NOT EXISTS {table}(
                 id TEXT NOT NULL,source TEXT NOT NULL,session TEXT NOT NULL,time INTEGER,payload TEXT NOT NULL,
@@ -36,7 +44,7 @@ impl Store{
                 CREATE INDEX IF NOT EXISTS {table}_session_time ON {table}(source,session,time);
                 CREATE INDEX IF NOT EXISTS {table}_time ON {table}(time);"))?;
             let path=root.join(file);
-            if path.try_exists()?{
+            if !root.as_os_str().is_empty()&&path.try_exists()?{
                 for (n,line) in BufReader::new(fs::File::open(path)?).lines().enumerate(){
                     let line=line?;
                     if line.trim().is_empty(){continue}
@@ -52,6 +60,7 @@ impl Store{
         Ok(store)
     }
     pub fn sync_ms(&mut self)->Result<()>{
+        if self.root.as_os_str().is_empty(){return Ok(())}
         let file=self.root.join("microsoft-history/messages.json");
         if !file.try_exists()?{return Ok(())}
         let meta=fs::metadata(&file)?;

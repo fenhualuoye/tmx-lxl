@@ -135,7 +135,7 @@ export default {
       <p v-if="!state?.configured">请让管理员为应用批准 AiEnterpriseInteraction.Read.All，并在服务端配置租户、应用、密钥和成员 ID。</p>
       <p>每次手动同步指定成员最近 24 小时的消息。重复同步会自动去重。</p>
       <label><input type="checkbox" :disabled="busy||!state?.configured" v-model="keep"> 保存对话正文</label>
-      <p>{{keep?'未命中敏感规则的问答会以明文存入本机，也会补回已有记录缺失的正文。':'仅保存时间、角色和分组标识，无法计算新消息的正文 Token。'}}</p>
+      <p>{{keep?'脱敏后可见的文字会以明文存入本机，也会补回已有记录缺失的正文。':'仅保存时间、角色和分组标识，无法计算新消息的正文 Token。'}}</p>
       <button type="button" class="client-toggle" :disabled="busy||!state?.configured" @click="sync">{{busy?'同步中…':'同步最近 24 小时'}}</button>
       <p role="status" v-if="message">{{message}}</p>
     </div>
