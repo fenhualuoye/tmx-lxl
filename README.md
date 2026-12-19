@@ -1,4 +1,15 @@
-# 乾元 AI 编程审计 · Windows 单机试点
+# 乾元 AI 安全审计 · 融合版
+
+一次克隆即可取得两套完整源码。日常使用乾元时，从仓库根目录构建 Rust 服务。需要运行原版 Python 审计中心时，进入 [tmx](tmx/) 目录。
+
+| 程序 | 代码与启动入口 | 脱敏方式 |
+| --- | --- | --- |
+| 乾元 | [Rust 服务](src/bin/qianyuan/) 和 [Web 后台](web/)，按下文构建并运行 `qianyuan.exe` | [Rust 本地规则](src/bin/qianyuan/content.rs) 识别商业机密，关联同轮问答，配合告警分级与人工复核 |
+| AuditWindows | 按 [原版使用说明](tmx/使用说明.txt) 准备 Python 3.12，首次运行 [Setup.cmd](tmx/Setup.cmd)，再运行 [Start.cmd](tmx/Start.cmd) | [Python 脱敏模块](tmx/semantic.py) 可调用 [本地中文模型](tmx/local_ner.py) 识别人名和地址 |
+
+两个程序各自启动、授权和保存数据。乾元的 Rust 服务没有自动调用 Python 模型。只使用乾元时无需安装 Python。两个程序的授权范围及正文保存选项需要分别确认。
+
+[乾元原版](https://github.com/fenhualuoye/lxl/tree/3c8c0ac8004c01c0e53ba2a6def3a1715824f231) 保留了融合前的版本。[tmx 原版](https://github.com/fenhualuoye/tmx/tree/df5020108f539624a12d936f1951dd4269695cb5) 的全部 59 个文件直接纳入本仓库的 tmx 目录，含浏览器扩展和模型许可。无需单独拉取子模块。
 
 当前入口为 Rust 主服务 `qianyuan.exe`。它提供管理页面、接收 Codex 日志、执行敏感规则并把审计记录写入 SQLite。桌面接入仍依赖 Node.js，Rust 会自动启动 `web/desktop-bridge.mjs` 子进程，通过标准输入和输出交换数据。Microsoft Copilot 桌面采集与进程跟踪独立运行。此次切换保留了已授权的桌面采集，GitHub Copilot 暂不接入。
 
@@ -7,11 +18,11 @@
 在准备存放项目的父目录中运行以下命令。已有本地仓库时可跳过这一步。
 
 ```powershell
-git clone https://gitee.com/lu-xuliang/aolueqi-ai-audit.git ai-audit
-Set-Location -LiteralPath '.\ai-audit'
+git clone https://github.com/fenhualuoye/tmx-lxl.git tmx-lxl
+Set-Location -LiteralPath '.\tmx-lxl'
 ```
 
-首次运行先完成[构建](#构建)，再按下节启动。以下路径以 `E:\develop\projects\rust\ai-audit` 为例，请按实际位置调整。仓库包含测试样例 `demo.jsonl`，本机审计日志、数据库、敏感词表、账号登录状态和构建产物均不随源码分发。
+首次运行先完成[构建](#构建)，再按下节启动。以下路径以 `E:\develop\projects\rust\tmx-lxl` 为例，请按实际位置调整。仓库包含测试样例 `demo.jsonl`，本机审计日志、数据库、敏感词表、账号登录状态和构建产物均不随源码分发。
 
 ## 内容风险与人工复核
 
@@ -35,7 +46,7 @@ Set-Location -LiteralPath '.\ai-audit'
 在当前 Windows 用户的 PowerShell 中运行以下命令。源码有更新时先重新[构建](#构建)。切换旧版前先完成下文的停服和备份。
 
 ```powershell
-Set-Location -LiteralPath 'E:\develop\projects\rust\ai-audit'
+Set-Location -LiteralPath 'E:\develop\projects\rust\tmx-lxl'
 .\target\debug\qianyuan.exe --track-ms
 ```
 
@@ -77,7 +88,7 @@ Rust 服务只接受来自本机后台的同步请求，由 Node.js 辅助进程
 构建脚本使用当前活动的 Rust stable `x86_64-pc-windows-gnu` 工具链、随附的 `rust-lld.exe` 和 Cargo。正常运行还需要能从 PATH 找到 `node.exe`，并保留 `web` 的依赖和前端产物。首次构建先在项目根目录执行以下步骤。已有匹配依赖时可跳过 `npm.cmd ci`。
 
 ```powershell
-Set-Location -LiteralPath 'E:\develop\projects\rust\ai-audit'
+Set-Location -LiteralPath 'E:\develop\projects\rust\tmx-lxl'
 Push-Location -LiteralPath '.\web'
 try {
     npm.cmd ci
@@ -94,7 +105,7 @@ try {
 
 ## 旧记录导入和存储
 
-主库位于 `E:\develop\projects\rust\ai-audit\data\audit.sqlite3`，使用 SQLite WAL 模式。每次打开数据库都会读取项目根目录存在的旧文件，保留原文件。以下记录按各表的 `(source, id)` 去重，缺少来源的旧记录归为 Codex。
+主库位于 `E:\develop\projects\rust\tmx-lxl\data\audit.sqlite3`，使用 SQLite WAL 模式。每次打开数据库都会读取项目根目录存在的旧文件，保留原文件。以下记录按各表的 `(source, id)` 去重，缺少来源的旧记录归为 Codex。
 
 | 文件 | SQLite 表 | 导入行为 |
 | --- | --- | --- |

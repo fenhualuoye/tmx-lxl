@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "本机审计 · Microsoft 365 Copilot",
+  "version": "0.1.0",
+  "description": "仅在明确授权的 Microsoft 365 Copilot 标签页，将新增的完整问答交给本机脱敏。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Copilot 本机审计"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  }
+}

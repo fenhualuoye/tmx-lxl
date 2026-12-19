@@ -1,0 +1,328 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 审计中心 · 风险复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#192e46;font:14px/1.6 system-ui,"PingFang SC",sans-serif}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:0}button:hover{filter:brightness(.93)}svg{vertical-align:middle;flex-shrink:0}aside{width:218px;background:#102239;color:#c0cddd;position:fixed;inset:0 auto 0 0;padding:28px 14px;display:flex;flex-direction:column;gap:6px}aside strong{display:flex;align-items:center;gap:10px;font-size:18px;color:white;margin:0 10px 24px}aside small{margin:22px 14px 6px;color:#8da5bf;font-size:12px}aside button{display:flex;align-items:center;text-align:left;gap:11px;width:100%;border-radius:8px;padding:12px 13px}aside button:hover{background:#203a56}aside button.active{background:#1b5261;color:#92f2de}aside footer{margin:auto 10px 0;font-size:12px;color:#9eb3ca;border-top:1px solid #30445c;padding-top:18px}main{margin-left:218px;padding:28px 3.2vw;max-width:1600px}.row,header,.filters,.source{display:flex;align-items:center;gap:10px}.row,header{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:-.6px}h2{font-size:17px}p,small,time{color:#65758a}header p{margin-top:5px;font-size:13px}.pill,.tag{font-size:12px;border-radius:6px;display:inline-block;padding:3px 9px;background:#e8eefc;color:#37549b;white-space:nowrap}.tag{background:#e2f5ee;color:#10705d}.warn{color:#a34813;background:#fff0dd}.outline,input,select{background:white;border:1px solid #dce2eb;border-radius:8px;padding:8px 12px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:23px 0 18px}.box,.cards button{background:white;border:1px solid #e0e6ee;border-radius:13px;box-shadow:0 2px 4px #223a5503}.cards button{text-align:left;padding:17px 19px;color:#52647a}.cards b{display:block;color:#162f4c;font:600 32px/1.4 system-ui;margin-top:8px}.cards svg{color:#108475}.cards button:last-child b,.cards button:last-child svg{color:#c26025}.box{overflow:hidden}.filters{padding:18px 20px;flex-wrap:wrap}.filters h2{margin-right:auto}.filters input{width:210px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:13px}th,td{padding:14px 13px;border-bottom:1px solid #edf0f5}th{font-size:12px;color:#65758a;background:#f8fafc;font-weight:500;padding-block:10px}td:first-child,th:first-child{padding-left:20px}tbody tr{cursor:pointer}tbody tr:hover{background:#f0f9f8}td small{display:block;font-size:12px;margin-top:3px}td button{color:#007667;font-weight:600}.source i{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:white;font:600 15px system-ui}.foot{padding:14px 20px;font-size:12px;color:#63768f}dialog{border:none;background:#fff;color:inherit;padding:0;width:min(610px,100%);height:100%;max-height:100%;max-width:100%;margin:0 0 0 auto;box-shadow:-10px 0 45px #10223922}dialog::backdrop{background:#0d203c66}.inner{padding:24px 28px}dialog h1{font-size:22px;margin:16px 0 4px}dialog h3{margin:20px 0 8px;font-size:15px}dialog p{font-size:13px}.note,.detail{border-radius:10px;padding:14px 16px;background:#f1f5fa;overflow-wrap:anywhere}.note{margin-top:16px;background:#fff5e8;color:#8d461d}.good{color:#106c60;background:#e9f8f3}.step{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:11px;border:1px solid transparent;border-radius:8px}.step time{font:12px monospace}.step b{margin-right:auto}.step:hover,.step.chosen{background:#edf9f7;border-color:#76c6b8}.detail{margin-top:10px}.detail p{margin-top:6px}#close{font-size:22px}#toast{position:fixed;bottom:18px;left:50%;background:#102239;color:white;border-radius:8px;padding:10px 18px}#empty{text-align:center;padding:45px}
+@media(max-width:1050px){aside{width:182px}aside strong{font-size:15px;margin-inline:2px}main{margin-left:182px;padding:20px}.cards button{padding:12px}.filters input{width:170px}}
+@media(max-width:850px){aside{position:static;width:auto;flex-direction:row;overflow:auto;padding:10px}aside small,aside footer,aside strong{display:none}aside button{white-space:nowrap;justify-content:center;padding:9px}main{margin:0;padding:14px}.cards{grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.cards b{font-size:25px}header,.filters{flex-wrap:wrap}.filters{padding:12px}.filters h2{width:100%}.filters input{width:100%}.inner{padding:18px}h1{font-size:22px}}
+.sync{margin-top:18px;background:#e3f6f1;padding:15px 18px;border:1px solid #bfe4dc;border-radius:12px;color:#12675e}.sync p{font-size:13px;margin:6px 0 0;color:#365e62}#latest button{margin-top:10px;text-align:left;background:#fff;border-radius:8px;padding:10px;width:100%;overflow-wrap:anywhere}#latest span{display:block;color:#38526b;font-size:13px}.detail,.note{white-space:pre-wrap;tab-size:4;overflow-wrap:anywhere}dialog h1{overflow-wrap:anywhere}td b,td small{display:block;max-width:310px;overflow:hidden;text-overflow:ellipsis}#health{font-size:15px}.sync.inactive{background:#fff3de;color:#915124;border-color:#fadca8}.cite{display:inline-block;border:1px solid #c4dedc;background:#e8f7f2;color:#106c60;padding:2px 8px;border-radius:5px;font-size:12px;margin:4px 0}.tabWrap{white-space:normal;overflow-x:auto;background:white;border:1px solid #d7e1ed;border-radius:8px;margin:12px 0}.tabWrap table{white-space:normal;min-width:290px}.tabWrap th,.tabWrap td,.tabWrap td:first-child,.tabWrap th:first-child{padding:8px;min-width:70px}.tabWrap th{background:#e0eeeF;color:#164650}.tabWrap td:first-child{font-weight:600}.detail{line-height:1.8}</style>
+<style>
+main{padding:30px 3vw}header{flex-wrap:wrap}h1{font-size:25px}.tabs{background:#e6ebf1;display:flex;gap:3px;padding:4px;border-radius:10px}.tabs button{padding:7px 13px;border-radius:7px;color:#53667d;font-weight:500}.tabs .active{background:white;color:#0a6a60;box-shadow:0 1px 4px #132b4620;font-weight:650}.tabs small{margin-left:8px;color:inherit;font-variant-numeric:tabular-nums}
+.cards{margin:18px 0}.cards button.selected{border-color:#199486;box-shadow:0 0 0 1px #199486}.cards button:hover{background:#f5fcfb}.cards button{padding:14px 18px}.cards b{font-size:29px;margin-top:4px}.sync{padding:13px 18px}.sync.archive{background:#ebf0fa;border-color:#d6dfee;color:#345291}.sync.archive p{color:#4c5f80}#latest button{padding:10px 14px;line-height:1.7}#latest span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.filters{gap:8px;padding:16px}.filters input,.filters select,.filters button{padding:7px 9px;font-size:13px}.filters input[type=date]{width:138px}td b,td small{max-width:clamp(165px,22vw,380px)}.info{color:#647992;font-size:12px;margin:14px 2px}.muted{background:#eef1f6;color:#53667d}time{font-variant-numeric:tabular-nums}.detail b{overflow-wrap:anywhere}.inner .row{flex-wrap:wrap}.step time{min-width:62px}.metadata{font-size:12px;margin:9px 0;color:#6a7990}.foot{background:#fafbfd}.hit{color:#aa4715;background:#fff0e5}.row>small{text-align:right}aside button.active{font-weight:600}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 8px 2px 0}
+@media(max-width:850px){.tabs{width:100%}.tabs button{padding:7px 4px;flex:1;font-size:13px}.tabs small{margin-left:4px}main{padding:14px}.filters{padding:12px}.row>small{max-width:45%}.sync{padding:12px}.sync .row{flex-wrap:wrap}.filters input[type=date]{width:130px}.cards button{padding:12px}.cards b{font-size:24px}}
+</style>
+<style>
+#riskPanel{margin-top:16px;padding:15px 18px;border:1px solid #dbe4ed;background:white;border-radius:12px}
+.riskHead,.caseActions,#riskCounts{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.riskHead b{margin-right:10px;font-size:17px}.riskHead small{margin-left:auto;color:#546980}.riskHelp{font-size:13px;color:#536780;margin-top:9px}
+.severity{padding:4px 10px;font-size:13px;border-radius:7px;font-weight:600;white-space:nowrap}.lv0{background:#ffe7e3;color:#a02d22}.lv1{background:#fff1d2;color:#8d5004}.lv2{background:#e9f2ff;color:#22598d}
+.case4{background:#f5f8fb;border:1px solid #e0e7ee;border-radius:12px;margin:10px 0;padding:14px}.case4 p{margin:6px 0}.caseActions button{padding:6px 11px;border:1px solid #bbcfda;border-radius:7px;background:white}.caseActions button:first-child{background:#09665b;color:white;border-color:#09665b}.case4 small{display:block;color:#556c80;margin-top:10px}.filters{flex-wrap:wrap}.filters select[hidden],#riskPanel[hidden]{display:none}td small{white-space:normal}
+</style><aside id="nav"></aside>
+<main>
+<header><div><h1 id="heading">AI 审计总览</h1><p id="sub">正在读取本机记录</p></div><div id="tabs" class="tabs" aria-label="选择数据来源"></div></header>
+<section id="banner" class="sync"><div class="row"><b><i class="dot"></i><span id="health">正在读取</span></b><small id="refresh"></small></div><p id="explain"></p><div id="latest"></div></section>
+<section id="riskPanel" hidden><div class="riskHead"><b id="riskTotal" aria-live="polite"></b><div id="riskCounts"></div><small id="riskContext"></small></div><div class="riskHelp">仅评估已保存的脱敏标记和工具事件。命中提示需要复核，无法证明实际外发。</div></section>
+<section class="cards"  id="cards"></section>
+<section class="box"><div class="filters"><h2>审计记录</h2>
+<input id="query" type="search" aria-label="搜索记录" placeholder="搜索提问、回复、编号或文件">
+<select id="actor" aria-label="账号别名"></select>
+<select id="app" aria-label="应用"></select>
+<select id="status" aria-label="风险评估"><option value="">全部状态</option><option>未评估</option><option>规则命中</option><option>未命中</option></select>
+<select id="riskLevel" aria-label="风险等级"><option value="">全部等级</option><option value="高">高风险</option><option value="中">中风险</option><option value="低">低风险</option></select>
+<select id="riskState" aria-label="处置状态"><option value="">全部处置状态</option><option>待处理</option><option>待复核</option><option>处理中</option><option>已解决</option><option>误报</option></select>
+<input id="date"  type="date" aria-label="首次发现日期"><button class="outline" onclick="reset()">重置</button></div>
+<div class="scroll"><table><thead><tr><th>时间</th><th>应用</th><th>账号别名</th><th>任务与资源</th><th>风险评估</th><th>操作</th></tr></thead><tbody id="list"></tbody></table></div><div class="foot" id="foot"></div></section>
+<p class="info" id="hint"></p>
+</main><dialog id="drawer" aria-label="审计详情"></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M12 3 3 7v6q1 6 9 9 8-3 9-9V7z M12 8v5m0 3v.2','M8 6l-6 6 6 6m8-12 6 6-6 6m-3-15-2 18','M3 5h18v14H3z M3 10h18M10 10v9','M4 3h16v18H4z M8 8h8M8 12h8M8 16h4']
+function icon(i){return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'}
+const names=['审计总览','告警记录','编程记录','办公记录'],colors={'Copilot Chat':'#10796b',Excel:'#16845c',Codex:'#1a354c',Word:'#305ab9',Teams:'#6259b8',Outlook:'#1678bd',PowerPoint:'#bf542f'}
+function renderReply(encoded){
+ const lines=encoded.split(/\r?\n/),out=[]
+ for(let i=0;i<lines.length;i++){
+  let t=lines[i]
+  if(/^〔来源 · [^〕]+〕$/.test(t)){out.push('<span class="cite">'+t.slice(1,-1)+'</span>');continue}
+  if(t.includes('\t')&&lines[i+1]?.includes('\t')){
+   const cols=t.split('\t').length,group=[t]
+   while(i+1<lines.length&&lines[i+1].split('\t').length===cols)group.push(lines[++i])
+   const tr=(v,tag)=>'<tr>'+v.split('\t').map(cell=>'<'+tag+'>'+cell+'</'+tag+'>').join('')+'</tr>'
+   out.push('<div class="tabWrap"><table><thead>'+tr(group.shift(),'th')+'</thead><tbody>'+group.map(v=>tr(v,'td')).join('')+'</tbody></table></div>');continue
+  }
+  out.push(t)
+ }
+ return out.join('\n')
+}
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+let offline=false,origin='local',groups={},page=0,selected='',step=0,lastPulse={},lastData='',failed=false
+'use strict'
+const Risk4=(()=>{
+ const rank=['高','中','低']
+ const states=['待复核','处理中','已解决','误报']
+ const next={'待复核':['处理中','误报'],'处理中':['已解决','误报','待复核'],'已解决':['待复核'],'误报':['待复核']}
+ const secret=/\[(?:密钥|凭证|私钥|验证码|令牌|数据库地址|连接地址)已隐藏\]/
+ const identity=/\[(?:证件|账户|银行卡)已隐藏\]/
+ const person=/\[(?:姓名|邮箱|电话|地址|多人信息)已隐藏\]/
+ const internal=/\[(?:商业敏感内容|内部词)已隐藏\]/
+ const any=t=>[secret,identity,person,internal].some(p=>p.test(t))
+ function inspect(r){
+  if(r.origin!=='local')return []
+  const out=[]
+  function add(code,level,title,evidence,advice,context=''){
+    out.push({code,level,title,evidence,advice,context})
+  }
+  if(r.app==='Copilot Chat'||(r.app==='Codex'&&r.label==='日常会话')){
+   const q=r.q||'',a=r.a||''
+   function check(pattern,code,level,title,advice){
+    const input=pattern.test(q),reply=pattern.test(a)
+    if(input||reply)add(code,level,title,(input&&reply?'提问与回复':input?'提问':'回复')+'中存在对应脱敏标记。',advice,input&&reply?'both':input?'input':'output')
+   }
+   check(secret,'C01','高','疑似凭证暴露','核对是否为有效凭证。若确认暴露，请轮换并检查访问记录。')
+   check(identity,'C02','高','敏感身份或账户信息','核对提交范围与授权，检查是否需要撤回或限制访问。')
+   check(internal,'C03','中','商业敏感信息','确认是否包含未公开内容。整轮隐藏时无法定位原始触发位置。')
+   check(person,'C04','低','个人信息','确认提交目的与必要性，优先使用匿名样例。')
+   const transfer=/(?:发给|发送至|发送到|寄给|转给|转发|分享|上传|公开|发布|外发|同步到|发送给|抄送|send|post|share|upload)/i
+   const outside=/(?:外部|外网|站外|私人邮箱|个人邮箱|供应商|客户|社交平台|公网|公开链接|外包|群聊|external|public|https?:\/\/|\[邮箱已隐藏\])/i
+   if(any(q)&&q.split(/[。！？!?\n；;]/).some(part=>transfer.test(part)&&outside.test(part)&&!/(不要|不应|不可|禁止|切勿|不得|未曾|不允许|避免|防止|do not|never|don't)/i.test(part)))
+    add('C05','高','疑似对外分享请求','提问同时含敏感标记、分享动作和外部目标线索。','核查收件范围和实际发送记录。仅凭问答无法确认发送成功。')
+   if(/\[(?:正文未保存|超长文本已隐藏)\]/.test(q+a))add('C06','低','正文评估受限','本次仅保留占位信息。','核对采集模式，正文内容无法判定。')
+  }else if(r.app==='Codex'){
+   const calls=r.steps||[]
+   const changes=calls.filter(x=>x[1]==='文件操作')
+   if(changes.length)add('T01','高','只读任务出现文件操作','记录到文件操作事件，无法确认写入结果。','核查任务权限和工作目录的实际变动。')
+   let streak=0,peak=0,previous=''
+   for(const x of calls){
+    const bad=['执行失败','已中断','失败'].includes(x[2])
+    streak=bad?(x[1]===previous?streak+1:1):0
+    previous=x[1];peak=Math.max(peak,streak)
+   }
+   if(peak>=3)add('T02','中','同类工具连续异常','同一类工具连续失败或中断 '+peak+' 次。','检查权限、参数和重试策略。单次失败不会触发本规则。')
+   if(calls.length>=20)add('T03','中','单轮工具调用偏多','本轮已记录 '+calls.length+' 次工具调用，阈值为 20 次。','检查是否存在循环调用或超出任务范围的操作。')
+  }
+  return out.sort((a,b)=>rank.indexOf(a.level)-rank.indexOf(b.level)||a.code.localeCompare(b.code))
+ }
+ const key=(r,f)=>'audit4:'+JSON.stringify([r.origin,r.app,r.key,r.stamp,f.code,f.context])
+ function history(storage,k){
+  const value=storage.getItem(k)
+  if(value===null)return []
+  const list=JSON.parse(value)
+  if(!Array.isArray(list))throw Error('history')
+  let state=states[0]
+  for(const item of list){
+   if(!next[state].includes(item.state)||!Number.isSafeInteger(item.at))throw Error('bad action')
+   state=item.state
+  }
+  return list
+ }
+ function update(storage,k,prior,state){
+  const list=history(storage,k)
+  if(JSON.stringify(list)!==JSON.stringify(prior)||!next[list.at(-1)?.state||states[0]].includes(state))throw Error('conflict')
+  list.push({at:Date.now(),state})
+  storage.setItem(k,JSON.stringify(list))
+  return list
+ }
+ return {inspect,states,next,rank,key,history,update}
+})()
+if(typeof module!=='undefined')module.exports=Risk4
+
+const cases4=new Map()
+let storageIssue=false
+function evaluate(data){
+ cases4.clear();storageIssue=false
+ for(const r of data.local||[]){
+  const hits=Risk4.inspect(r)
+  for(const f of hits){
+   f.id=Risk4.key(r,f)
+   try{f.history=Risk4.history(localStorage,f.id);f.state=f.history.at(-1)?.state||Risk4.states[0]}
+   catch{storageIssue=true;f.history=[];f.state='状态不可用'}
+   cases4.set(f.id,f)
+  }
+  r.findings=hits
+  r.assessment=hits.length?'规则命中':['Codex','Copilot Chat'].includes(r.app)?'未命中':'未评估'
+  r.rule=hits.map(f=>f.code).join(' · ')
+  r.warning=hits.map(f=>f.title).join(' · ')
+ }
+ return data
+}
+const open4=f=>!['误报','已解决'].includes(f.state)
+function selected4(r){
+ return (r.findings||[]).filter(f=>(!$('riskLevel').value||f.level===$('riskLevel').value)&&(!$('riskState').value||($('riskState').value==='待处理'?open4(f):f.state===$('riskState').value)))
+}
+function summary4(r){
+ if(!r.findings?.length)return badge(r.assessment)
+ const list=selected4(r),f=list.find(open4)||list[0]
+ if(!f)return badge(r.assessment)
+ return '<span class="severity lv'+Risk4.rank.indexOf(f.level)+'">'+f.level+' · '+f.state+'</span><small>'+safe(f.title)+(list.length>1?' 等 '+list.length+' 项':'')+'</small>'
+}
+function render4(){
+ const live=origin==='local',all=[...cases4.values()],pending=all.filter(open4)
+ $('riskPanel').hidden=!live
+ $('riskLevel').hidden=$('riskState').hidden=!live
+ $('riskCounts').innerHTML=Risk4.rank.map((l,i)=>'<button class="severity lv'+i+'" onclick="pick4('+i+')">'+l+'风险　'+pending.filter(f=>f.level===l).length+'</button>').join(' ')
+ $('riskTotal').textContent=pending.length+' 项待处理'
+ $('riskContext').textContent=storageIssue?'浏览器存储不可用或记录异常，部分状态无法读取。':'共 '+all.length+' 项命中，按规则计数。下方按问答计数。'
+}
+function pick4(i){
+ reset();$('riskLevel').value=Risk4.rank[i];$('riskState').value='待处理';go(1)
+}
+function details4(r){
+ if(!r.findings?.length)return ''
+ return '<h3>告警处置 · '+r.findings.length+' 项</h3>'+r.findings.map((f,i)=>{
+ const actions=Risk4.next[f.state]||[]
+ return '<section class="case4"><div class="row"><b>'+f.code+'　'+safe(f.title)+'</b><span class="severity lv'+Risk4.rank.indexOf(f.level)+'">'+f.level+' · '+f.state+'</span></div><p>'+safe(f.evidence)+'</p><p>'+safe(f.advice)+'</p><div class="caseActions">'+actions.map(to=>'<button onclick="act4('+i+','+Risk4.states.indexOf(to)+')">'+(to==='待复核'?'重新复核':'标为'+to)+'</button>').join('')+'</div><small>'+['记录时间　'+safe(r.stamp),...f.history.map(h=>safe(new Date(h.at).toLocaleString('zh-CN'))+'　'+h.state)].join('<br>')+'</small></section>'
+ }).join('')+'<small>处置历史保存在当前浏览器。清理站点数据会清除历史。</small>'
+}
+function act4(index,to){
+ const r=rows().find(x=>uid(x)===selected),f=r?.findings?.[index]
+ if(!f||origin!=='local')return
+ try{f.history=Risk4.update(localStorage,f.id,f.history,Risk4.states[to]);f.state=f.history.at(-1).state}
+ catch{alert('未保存。请检查本地存储，或刷新后核对最新状态。');return}
+ render();detail()
+}
+window.addEventListener('storage',e=>{if(lastData&&(!e.key||e.key.startsWith('audit4:'))){groups=evaluate(JSON.parse(lastData));render();if($('drawer').open)detail()}})
+
+const labels={local:'本机实测',snapshot:'历史快照',mock:'模拟数据'}
+const titles=['AI 审计总览','告警记录','编程记录','办公记录']
+const filters=['riskLevel','riskState','query','actor','app','status','date']
+// Use only the masked record. Generic tool calls and app names carry no topic information.
+const codingTerms=[
+ /编程|源代码|源码|伪代码|代码库|代码块|代码审查|代码评审|代码片段|代码实现|代码重构|单元测试|集成测试|正则表达式|堆栈跟踪|空指针|语法错误|编译错误|编译失败|依赖冲突|合并冲突|数据库迁移|存储过程|前端开发|后端开发|程序开发|开发环境|开发接口|接口开发|接口调试|接口报错|写程序|写个程序|程序员|(?:修复|排查|定位|解决|改|查找|调试)[^，。！？\n]{0,20}\bbugs?\b/i,
+ /(?:写|生成|修改|优化|运行|执行|调试|排查|实现|重构|修复|封装|开发|调用|测试|做)(?:出|个|一个|一段|一下|这段|这个|下|份|一份|一套|套)?[^，。！？\n]{0,16}(?:(?<!Excel)函数|程序|网页|网站|小程序|组件|后端|前端|接口|插件|算法|自动化脚本|爬虫|应用程序|宏命令|API\b)/i,
+ /代码(?!表|证)|(?:写|开发|设计|修改|实现|优化|执行|调试)(?:一下|一个|一段|个)?(?:自动化|批处理|爬虫|构建|部署|测试|运维)脚本|前端页面|后端服务|修复漏洞|修复缺陷|开发软件|软件开发|编译器|编译项目|打包项目|代码仓库|修复报错|调试程序|开发一个(?:网站|应用|系统|软件|游戏)|程序报错|函数调用|接口调用|程序设计|算法实现|算法题|写个脚本/i,
+ /\b(?:python[23]?|typescript|javascript|node\.?js|golang|php|ruby on rails|kotlin|sql|mysql|postgresql|sqlite|bash|zsh|powershell|vba|html|css|jsx|rustlang|spring boot|django|flask|fastapi|webpack|eslint|pytest|junit|maven|npm|pnpm|pip install|traceback|syntaxerror|typeerror|nullpointerexception|segmentation fault|debugging|debug|refactor(?:ing)?|programming|coding|source code|code review|unit tests?|pull request|merge conflict|bugfix)\b|(?:c\+\+|c#|C语言|Java语言|Java开发|Java程序|Java代码|Java编程)/i,
+ /\b(?:git\s+(?:commit|pull|push|diff|checkout|rebase|clone|merge|branch|status|add|log)|(?:write|fix|review|explain|implement|build|create|generate|run|modify|optimize|refactor)\b[^\n.?!]{0,42}\b(?:code|an? (?:app|script|function)|bug|website|endpoint|regex|api|class|query|script|function)|(?:react|vue|java|go|rust|swift|shell)\s*(?:component|function|script|class|application|app|project))\b/i,
+ /(?:\b(?:react|vue|java|go|rust|swift|shell)\s*(?:组件|函数|项目|程序|脚本|开发|代码|编程|语言|报错)|(?:用|使用|学习|写|编写)\s*(?:java|react|vue|rust|golang|go|swift|shell)\b)/i,
+ /(?:^|[\s/\\(（\x60"'])[\w.-]+\.(?:py|js|ts|tsx|jsx|mjs|cjs|java|cpp|hpp|cs|go|rs|sql|sh|rb|php|swift|vue|test\.json)\b/im,
+ /(?:\x60{3}|~{3})\s*(?:js|ts|java|go|rust|c|cpp|csharp|sh|shell|ruby|vue|swift|scala|lua)\b|\b(?:const|let|var)\s+[\w$]+\s*=|\b(?:def|function)\s+\w+\s*\(|\b(?:console\.log|print|printf)\s*\(|\bselect\s+[^\n;]{1,160}\s+from\s+\w+|\b(?:create table|insert into|alter table)\s+\w+|=>\s*\{|\bimport\s+\w+\s+from\s+["']/i
+]
+const topicCache=new WeakMap()
+function programming(r){
+ if(!topicCache.has(r)){
+  const body=[r.q,r.a,r.title,r.resource].join('\n').normalize('NFKC')
+  const text=body.replace(/(?:Excel|表格|单元格)[^\n，。]{0,12}函数/gi,'表格公式').replace(/(?:统一社会信用|社会信用|组织机构|行政区划|股票|证券|基金|银行|机场|邮政|国家|城市|地区|企业|机构|产品|商品|优惠|兑换|邀请|验证|安全|错误|海关|课程|专业|学校|部门|公司|货币|国际|行业|税务|分类|航班|员工|业务|折扣|身份|优惠券|支付|区号|职位|识别|登记|职业|银行机构|币种|国家地区|信用|海关商品|诊断|邮编|组织|品牌|门店|仓库|客户|合作方|发票)\s*代码/g,'编号')
+  topicCache.set(r,codingTerms.some(re=>re.test(text)))
+ }
+ return topicCache.get(r)
+}
+const belongs=[()=>true,r=>r.assessment==='规则命中',programming,r=>!programming(r)]
+const source=a=>'<div class="source"><i style="background:'+(colors[a]||'#356')+'">'+safe(a==='Codex'?'⌘':a==='Excel'?'X':a[0])+'</i>'+safe(a)+'</div>'
+const badge=s=>'<span class="tag '+(['失败','执行失败','已中断','规则命中'].includes(s)?'hit':['未评估','执行中','已返回'].includes(s)?'muted':'')+'">'+safe(s)+'</span>'
+const rows=()=>groups[origin]||[]
+const uid=r=>JSON.stringify([r.origin,r.app,r.key])
+function choices(id,caption,field){
+ const old=$(id).value, options=[...new Set(rows().map(r=>r[field]).filter(Boolean))]
+ $(id).innerHTML='<option value="">'+caption+'</option>'+options.map(a=>'<option>'+safe(a)+'</option>').join('')
+ if(options.includes(old))$(id).value=old
+}
+function changeOrigin(next){
+ if(!Object.hasOwn(groups,next))return
+ origin=next;page=0;$('drawer').close();selected='';reset()
+}
+function reset(){for(const f of filters)$(f).value='';page=0;render()}
+function go(n){page=n;render()}
+function health(){
+ const stale=Math.abs(Date.now()/1000-(lastPulse.at||0))>9
+ const state=failed?'数据读取失败':stale?'同步未运行':lastPulse.state
+ const live=origin==='local',mock=origin==='mock'
+ $('banner').className='sync'+(!live?' archive':!['Codex 采集中','双端采集中','Copilot 采集中'].includes(state)?' inactive':'')
+ $('health').textContent=live?(stale||failed?state:'Codex · '+state):mock?'模拟演示 · 虚构数据':'历史快照 · 只读'
+ $('refresh').textContent=live?(lastPulse.at?'上次同步检查 '+new Date(lastPulse.at*1000).toLocaleTimeString('zh-CN'):'同步时间未知'):(mock?'固定样例':'已有测试记录')
+ $('explain').textContent=live?(failed||stale?'当前仅显示已保存的内容。请双击「Start.cmd」恢复同步。':'在 Windows 控制窗口授权、暂停或撤销。Codex 只接入授权后新增问答，Copilot 网页版在扩展里单独授权、暂停和撤销。'):mock?'人员、文件、工具调用和规则命中均为示例。工具执行失败单独展示。':'从既有记录回放，未计入本机新增任务。Codex 仅保留工具状态、时间和用量。'
+}
+function render(){
+ render4()
+ const base=rows(),mock=origin==='mock'
+ $('heading').textContent=titles[page]
+ $('sub').textContent=labels[origin]+'　/　'+(origin==='local'?'按首次发现时间排序':'按记录时间排序')
+ $('nav').innerHTML='<strong>'+icon(1)+' AI 审计中心</strong>'+names.map((s,i)=>(i===2?'<small>按内容查看</small>':'')+'<button class="'+(page===i?'active':'')+'" onclick="go('+i+')">'+icon(i)+s+'</button>').join('')+'<footer>风险工作台　·　v5.1<br>'+(offline?'离线演示 · 仅模拟数据':'本机运行 · 单一来源统计')+'</footer>'
+ $('tabs').innerHTML=Object.keys(labels).filter(k=>Object.hasOwn(groups,k)).map(k=>'<button class="'+(k===origin?'active':'')+'" aria-pressed="'+(k===origin)+'" onclick="changeOrigin(\''+k+'\')">'+labels[k]+'<small>'+groups[k].length+'</small></button>').join('')
+ choices('actor','全部账号','actor');choices('app','全部应用','app')
+ $('date').hidden=origin!=='local'
+ const query=$('query').value.trim().toLowerCase()
+ const records=base.filter(r=>(origin!=='local'||(!$('riskLevel').value&&!$('riskState').value)||selected4(r).length)&&(!$('app').value||r.app===$('app').value)&&(!$('actor').value||r.actor===$('actor').value)&&(!$('status').value||r.assessment===$('status').value)&&(!$('date').value||r.stamp.startsWith($('date').value))&&[r.title,r.key,r.resource,r.q,r.a,r.actor,r.app,r.warning,r.rule].join(' ').toLowerCase().includes(query))
+ $('cards').innerHTML=['全部记录','办公记录','编程记录','告警记录'].map((s,i)=>{
+ const n=[0,3,2,1][i]
+ return '<button class="'+(page===n?'selected':'')+'" onclick="go('+n+')"><div class="row">'+s+icon([4,3,2,1][i])+'</div><b>'+records.filter(belongs[n]).length+'</b></button>'
+ }).join('')
+ const visible=records.filter(belongs[page])
+ if(page===1&&origin==='local'){
+   const score=r=>Math.min(...selected4(r).map(f=>Risk4.rank.indexOf(f.level)+(open4(f)?0:3)))
+   visible.sort((a,b)=>score(a)-score(b))
+ }
+ const latest=page===1?null:visible[0]
+ $('latest').innerHTML=origin==='local'&&latest?'<button onclick="openRow('+base.indexOf(latest)+')"><b>'+(latest.usage?'最新任务　'+safe(latest.title):'最新提问　'+safe(latest.q.slice(0,90)))+'</b><span>'+safe((latest.a||'等待回复…').slice(0,130))+'</span></button>':''
+ const empty=page===2?'没有匹配的编程记录。':page===3?'没有匹配的办公记录。':page===1&&origin==='local'?'当前条件下没有匹配的告警。':page===1&&!mock?'历史快照未纳入本机评估。':'没有匹配记录'
+ $('list').innerHTML=visible.map(r=>'<tr onclick="openRow('+base.indexOf(r)+')"><td><time>'+safe(r.stamp.split(' ').pop())+'</time><small>'+safe(r.stamp.includes(' ')?r.stamp.split(' ')[0]:'日期未提供')+'</small></td><td>'+source(r.app)+'</td><td>'+safe(r.actor||'未提供')+'<small>'+safe(r.team||'')+'</small></td><td><b>'+safe(r.title)+'</b><small>'+safe(r.resource)+(r.steps.some(s=>['失败','执行失败'].includes(s[2]))?' · 含失败调用':r.usage?' · '+safe(r.a):'')+'</small></td><td>'+summary4(r)+'</td><td><button>详情 ›</button></td></tr>').join('')||'<tr><td id="empty" colspan="6">'+empty+'</td></tr>'
+ $('foot').textContent=labels[origin]+'　·　当前列表 '+visible.length+' 条　/　来源共 '+base.length+' 条'
+ $('hint').textContent=page===2||page===3?'按已保存的内容分类。识别出代码相关内容的归入编程记录，其余归入办公记录。':mock?'模拟时间仅供演示。每条记录按一轮问答统计，调用明细不重复计数。':'本机告警按问答汇总，处置历史仅保存在此浏览器。历史快照不参与评估。'
+ health()
+}
+function openRow(index){selected=uid(rows()[index]);step=0;detail();$('drawer').showModal();$('drawer').scrollTop=0}
+function detail(){
+ const r=rows().find(x=>uid(x)===selected)
+ if(!r){$('drawer').close();return}
+ const tool=r.steps[step]
+ const fmt=n=>n==null?'未提供':Number(n).toLocaleString('zh-CN')
+ const stats=!r.usage?'':'<h3>任务状态　'+badge(r.a)+'</h3><p>任务正文、命令及工具返回均未保存。耗时按调用和返回的事件间隔计算。</p><h3>Token 用量</h3>'+
+   (r.usage.length?'<div class="tabWrap"><table><thead><tr><th>序号</th><th>输入</th><th>其中缓存</th><th>输出</th><th>合计</th></tr></thead><tbody>'+
+   [...r.usage,r].map((u,i)=>'<tr><td>'+(i===r.usage.length?'合计':i+1)+'</td><td>'+fmt(u.input_tokens)+'</td><td>'+fmt(u.cached_tokens)+'</td><td>'+fmt(u.output_tokens)+'</td><td>'+fmt(u.tokens)+'</td></tr>').join('')+'</tbody></table></div><p>'+(origin==='snapshot'?'按模型响应列示。':'按 CLI 返回的轮次汇总。')+'缓存已包含在输入中，用量不代表账单。</p>':'<p>尚未收到用量数据。</p>')
+ const timeline=tool?'<h3>工具调用时间线</h3>'+r.steps.map(([t,n,s],i)=>'<button onclick="step='+i+';detail()" class="step '+(i===step?'chosen':'')+'"><time>'+safe(t)+'</time><b>'+safe(n)+'</b>'+badge(s)+'</button>').join('')+'<div class="detail">'+safe(tool[4])+'<p>耗时　'+(tool[3]==null?'未提供':safe(tool[3])+' ms')+'</p></div>':''
+ $('drawer').innerHTML='<div class="inner"><div class="row">'+source(r.app)+'<span class="pill">'+labels[origin]+'</span><button id="close" aria-label="关闭详情" onclick="document.getElementById(\'drawer\').close()">✕</button></div><h1>'+safe(r.title)+'</h1><p>'+safe([r.actor,r.team,r.stamp].filter(Boolean).join('　·　'))+'</p><div class="metadata">风险评估　'+summary4(r)+'</div>'+
+ (r.findings?details4(r):r.warning?'<div class="note"><b>'+safe(r.rule)+'</b>　'+safe(r.warning)+'</div>':'')+
+ '<h3>'+(origin==='mock'?'关联资源':'测试编号')+'</h3><div class="row detail"><b>'+safe(origin==='local'?r.key.toUpperCase():r.resource)+'</b><span class="pill">'+safe(r.label)+'</span></div>'+(r.usage?stats:'<h3>用户提问</h3><div class="detail">'+safe(r.q)+'</div>')+timeline+(r.usage?'':
+ '<h3>'+(r.app==='Codex'?'Codex':'Copilot')+' 回复</h3><div id="answerText" class="detail">'+renderReply(safe(r.a||'等待回复…'))+'</div>')+'<p class="metadata">模型　'+safe(r.model||'未提供')+'　·　Token　'+(r.tokens==null?'未提供':Number(r.tokens).toLocaleString('zh-CN'))+'</p></div>'
+}
+for(const id of filters)$(id).addEventListener(id==='query'?'input':'change',render)
+// Protect older, partially masked Markdown and tabular records on display.
+function protectColumns(value){
+ if(!value||!/[|｜\t]/.test(value))return value
+ let header=null
+ return value.split(/(\r?\n)/).map(line=>{
+  if(/^\r?\n$/.test(line))return line
+  const sep=/[|｜]/.test(line)?/([|｜])/:line.includes('\t')?/(\t)/:null
+  if(!sep){header=null;return line}
+  const parts=line.split(sep),cells=[]
+  for(let i=0;i<parts.length;i+=2){
+   if(parts[1]!=='\t'&&(i===0||i===parts.length-1)&&!parts[i].trim())continue
+   cells.push(i)
+  }
+  const fields=cells.map(i=>parts[i].normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff*_~\x60]/g,'').trim())
+  if(!header||header.tab!==(parts[1]==='\t')){
+   const indices=fields.map((x,i)=>/^(?:代表人物|人物|姓名|员工姓名|人名|知名人物|名人|联系人|获奖者|full name|person|notable people)(?:\s*\((?:中英文|英文名|中英|英文|中文|name)\))?$/i.test(x)?i:-1).filter(i=>i>=0)
+   header=indices.length&&fields.length>1?{indices,width:cells.length,tab:parts[1]==='\t'}:null
+   return line
+  }
+  if(fields.every(x=>/^:?-+:?$/.test(x)))return line
+  for(let i=0;i<cells.length;i++){
+   if((header.width!==cells.length||header.indices.includes(i))&&fields[i]&&!/^(-|—|暂无|无|N\/A)$/.test(fields[i])){
+    parts[cells[i]]=parts[cells[i]].replace(/\S.*\S|\S/,'[姓名已隐藏]')
+   }
+  }
+  return parts.join('')
+ }).join('')
+}
+
+window.receive=data=>{
+ for(const r of (data.local||[])){
+  const old=r.q
+  r.q=protectColumns(old)
+  r.a=protectColumns(r.a)
+  if(old&&r.q!==old&&r.title===old.slice(0,54))r.title=r.q.slice(0,54)
+ }
+ const key=JSON.stringify(data)
+ failed=false
+ if(key===lastData){health();return}
+ lastData=key;groups=evaluate(data);render()
+ if($('drawer').open){const y=$('drawer').scrollTop;detail();$('drawer').scrollTop=y}
+}
+/*LOCAL_START*/
+window.pulse=p=>{lastPulse=p;health()}
+function load(name){
+ const el=document.createElement('script')
+ el.src='.private/'+name+'.js?v='+Date.now()
+ el.onload=()=>el.remove()
+ el.onerror=()=>{el.remove();if(name==='pulse')lastPulse={};else failed=true;health()}
+ document.body.appendChild(el)
+}
+function refresh(){load('records');load('pulse');health()}
+render();refresh();setInterval(refresh,1500)
+/*LOCAL_END*/
+</script></html>

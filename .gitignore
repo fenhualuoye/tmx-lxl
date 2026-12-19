@@ -7,6 +7,13 @@
 *.tmp
 *.log
 
+# Python environment and local audit records
+/tmx/.venv/
+/tmx/.private/
+/tmx/本地敏感词.txt
+/tmx/**/__pycache__/
+/tmx/**/*.pyc
+
 # Private audit records, browser profiles and exports
 /data/
 /backups/
