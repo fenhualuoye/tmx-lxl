@@ -16,7 +16,7 @@ pub fn receive(db:&Connection,p:&mut Policy,mut row:V)->Result<()>{
     let turn=row["turn"].as_str().unwrap_or_default().to_string();
     let key=(row["session"].as_str().unwrap().to_owned(),turn);
     if key.1.is_empty()||row["text"].as_str().is_some_and(|s|s.len()>262144){
-        content::sanitize(std::slice::from_mut(&mut row),p);
+        content::rules(std::slice::from_mut(&mut row),p);
         row["text"]=V::Null;
         store::save(db,"messages",&row)?;
         return Ok(())
@@ -42,7 +42,7 @@ pub fn receive(db:&Connection,p:&mut Policy,mut row:V)->Result<()>{
     }else{
         // A cancelled turn may never receive a reply. Record its risk immediately.
         let mut stub=row.clone();
-        content::sanitize(std::slice::from_mut(&mut stub),p);
+        content::rules(std::slice::from_mut(&mut stub),p);
         stub["text"]=V::Null;
         let inserted=store::save(db,"messages",&stub)?;
         if inserted==1&&p.pending.0.len()<64{
@@ -65,17 +65,30 @@ pub fn batch(items:&mut [V],p:&Policy){
     }
 }
 
-// Desktop / CSV worker: JSON via pipes only, no arguments carrying messages,
-// no SQLite, no network, no logging. Output is restricted to the processed fields.
-pub fn worker()->Result<()>{
+// Desktop / CSV helpers share the service engine over a local pipe. History
+// display, already filtered staging files and metadata-only jobs stay local.
+pub async fn worker(local_only:bool)->Result<()>{
     let mut input=Vec::new();
     io::stdin().take(64*1024*1024+1).read_to_end(&mut input)?;
     ensure!(input.len()<=64*1024*1024,"batch too large");
-    let mut rows:Vec<V>=serde_json::from_slice(&input)?;
-    ensure!(rows.len()<=50_000,"batch too long");
-    let policy=Policy::new(&std::env::current_dir()?)?;
-    batch(&mut rows,&policy);
-    let out:Vec<_>=rows.into_iter().map(|r|json!({"text":r["text"],"hits":r["hits"]})).collect();
-    serde_json::to_writer(io::stdout().lock(),&out)?;
+    #[cfg(windows)]
+    if !local_only&&std::env::var_os("QY_ENGINE_PIPE").is_some(){
+        let response=super::ipc::request(&input).await?;
+        io::Write::write_all(&mut io::stdout().lock(),&response)?;
+        return Ok(())
+    }
+    let mut policy=Policy::new(&std::env::current_dir()?)?;
+    if !local_only && std::env::current_dir()?.join("audit-mode.json").try_exists()?{
+        policy.engine=Some(std::sync::Arc::new(super::engine::Engine::open(&std::env::current_dir()?)));
+    }
+    io::Write::write_all(&mut io::stdout().lock(),&sanitize_batch(&input,&policy)?)?;
     Ok(())
+}
+
+pub fn sanitize_batch(input:&[u8],policy:&Policy)->Result<Vec<u8>>{
+    let mut rows:Vec<V>=serde_json::from_slice(input)?;
+    ensure!(rows.len()<=50_000,"batch too long");
+    batch(&mut rows,policy);
+    let out:Vec<_>=rows.into_iter().map(|r|json!({"text":r["text"],"hits":r["hits"]})).collect();
+    Ok(serde_json::to_vec(&out)?)
 }

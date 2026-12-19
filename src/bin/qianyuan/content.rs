@@ -105,7 +105,7 @@ fn mask(s:&str,mut spans:Vec<Span>,hits:&mut BTreeSet<&'static str>)->String{
 }
 pub fn safe_title(text:&str,p:&Policy)->bool{
     let mut rows=[json!({"text":text})];
-    sanitize(&mut rows,p);
+    rules(&mut rows,p);
     rows[0]["hits"]==json!([])
 }
 pub fn protect_view(row:&mut V,p:&Policy){
@@ -121,6 +121,76 @@ pub fn partial(hits:&V)->bool{
 }
 /// Receives only rows that belong to one turn. The caller owns grouping and consent.
 pub fn sanitize(rows:&mut [V],p:&Policy){
+    rules(rows,p);
+    let Some(engine)=&p.engine else{return};
+    if !rows.iter().any(|r|r["text"].is_string()){return}
+    // Only the residual question and answer leave this function. Never include
+    // session identifiers, tool arguments or earlier messages in the request.
+    let external=rows.iter().any(|r|r["role"]=="user"&&r["text"].as_str().is_some_and(|v|
+        v.split(['。','；','\n']).any(|s|SHARE.is_match(s)&&!DENY.is_match(s))));
+    if supplement(rows,engine).is_err(){
+        for row in &mut *rows{
+            row["text"]=V::Null;
+            tag(row,"内容检测未完成");
+        }
+    }
+    if external&&rows.iter().any(|r|r["hits"].as_array().is_some_and(|h|h.iter().any(|v|v!="内容检测未完成"))){
+        for row in rows.iter_mut().filter(|r|r["role"]=="user"){tag(row,"疑似对外分享");}
+    }
+}
+
+fn tag(row:&mut V,label:&str){
+    if let Some(tags)=row["hits"].as_array_mut(){
+        if !tags.iter().any(|v|v==label){tags.push(json!(label));}
+    }
+}
+
+fn supplement(rows:&mut [V],engine:&super::engine::Engine)->anyhow::Result<()>{
+    let text=|i:usize|rows[i]["text"].as_str().unwrap_or("");
+    let mut question=Vec::new();
+    let mut answer=Vec::new();
+    for (i,row) in rows.iter().enumerate(){
+        if row["role"]=="assistant"{answer.push(i)}else{question.push(i)}
+    }
+    // If a side contains multiple fragments and was changed, hide that side
+    // rather than guess which stored message owns the replacement.
+    let join=|ids:&[usize]|ids.iter().map(|&i|text(i)).collect::<Vec<_>>().join("\n");
+    let pair=[join(&question),join(&answer)];
+    let Some(result)=engine.process([&pair[0],&pair[1]])? else{return Ok(())};
+    let commercial=result.iter().any(|s|s=="[商业敏感内容已隐藏]");
+    if commercial||result.iter().any(|s|s=="[多人信息已隐藏]"){
+        for row in rows{
+            row["text"]=V::Null;
+            tag(row,if commercial{"商业机密·tmx"}else{"多人信息"});
+        }
+        return Ok(())
+    }
+    for (side,ids) in [question,answer].into_iter().enumerate(){
+        let s=&result[side];
+        if s==&pair[side]{continue}
+        anyhow::ensure!(!ids.is_empty()&&s.contains("已隐藏]"),"unexpected analysis result");
+        let mut labels=BTreeSet::new();
+        for (mark,label) in [
+            ("姓名","姓名"),("地址","地址"),("电话","手机号"),("邮箱","邮箱"),
+            ("银行卡","银行卡"),("证件","身份证号"),("账户","敏感账户"),("IP","IP 地址"),
+            ("凭证","敏感凭证"),("密钥","敏感凭证"),("私钥","敏感凭证"),("令牌","敏感凭证"),
+            ("验证码","敏感凭证"),("内部词","内部敏感词"),("数据库地址","敏感凭证"),
+            ("连接地址","敏感凭证"),("超长文本","消息过长")
+        ]{
+            if s.contains(&format!("[{mark}已隐藏]")){labels.insert(label);}
+        }
+        anyhow::ensure!(!labels.is_empty(),"unknown result");
+        for &i in &ids{
+            for label in &labels{tag(&mut rows[i],label);}
+            rows[i]["text"]=if ids.len()==1&&rows[i]["text"].is_string()&&partial(&rows[i]["hits"]){
+                json!(s.replace("[电话已隐藏]","[手机号已隐藏]").replace("[证件已隐藏]","[身份证号已隐藏]"))
+            }else{V::Null};
+        }
+    }
+    Ok(())
+}
+
+pub fn rules(rows:&mut [V],p:&Policy){
     if rows.iter().filter_map(|r|r["text"].as_str()).map(|s|s.encode_utf16().count()).sum::<usize>()>65536{
         for r in rows{r["text"]=V::Null;r["hits"]=json!(["消息过长"]);}
         return

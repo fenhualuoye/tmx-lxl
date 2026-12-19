@@ -1,3 +1,4 @@
+import AnalysisMode from './analysis-mode'
 import RiskView from './risk-view'
 import {copilotActivity} from './copilot-activity'
 import EnterpriseCopilot from './m365-view'
@@ -11,7 +12,7 @@ import './console-dark.css'
 import {createApp,ref,computed} from 'vue/dist/vue.esm-bundler.js'
 type ChatMeta={chat?:boolean,chatKey?:string,chatStatus?:string,all?:number,counted?:number}
 type Row=ChatMeta & {source?:string,id:string,user:string,session:string,sessionTitle?:string|null,titleSource?:'native'|'preview'|null,tool:string,time:number,ms:number,ok:boolean,model:string|null,tokens:number|null,alarm?:boolean}
-createApp({components:{RiskView,EnterpriseCopilot,RecentActivity,TrendChart,AgentShare,MicrosoftHistory,DialogueView},setup(){
+createApp({components:{AnalysisMode,RiskView,EnterpriseCopilot,RecentActivity,TrendChart,AgentShare,MicrosoftHistory,DialogueView},setup(){
 const agentSummary=ref({groups:[] as {source:string,session:string}[],loading:true,error:false})
 function updateSummary(next:Partial<typeof agentSummary.value>){
  agentSummary.value={...agentSummary.value,...next}
@@ -327,10 +328,10 @@ return {sandbox,riskView,openRisks,messageId,showEnterprise,enterprise,originFil
 </div>
 <div class="wide" v-if="preview"><p>保存工具元数据和用量。{{info.content?"已允许上报提问和回复。":"正文上报已关闭。"}}接入前会在配置文件旁创建 .ai-audit.bak 备份。</p><pre>{{info.block}}</pre></div>
 <div class="wide" role="status" v-if="msg">{{msg}}</div></section>
-<details open><summary>本机扫描结果　{{info.tools?.length||0}} 款工具<span>其他工具仅检测安装情况</span></summary><div class="tools"><div v-for="t in info.tools"><strong>{{t[0]}}</strong><p>{{t[1]}}</p></div></div></details></template><template v-if="route==='rules'"><details class="privacy" open><summary>敏感规则管理　<small>{{policy.online?'Collector 在线':'Collector 未连接'}}</small><span>本次运行命中 {{Object.values(policy.hits||{}).reduce((a,b)=>a+b,0)}} 次</span></summary>
+<details open><summary>本机扫描结果　{{info.tools?.length||0}} 款工具<span>其他工具仅检测安装情况</span></summary><div class="tools"><div v-for="t in info.tools"><strong>{{t[0]}}</strong><p>{{t[1]}}</p></div></div></details></template><template v-if="route==='rules'"><analysis-mode></analysis-mode><details class="privacy" open><summary>敏感规则管理　<small>{{policy.online?'Collector 在线':'Collector 未连接'}}</small><span>本次运行命中 {{Object.values(policy.hits||{}).reduce((a,b)=>a+b,0)}} 次</span></summary>
 <div class="rulebody"><div><h3>审计字段保护</h3><p>下列数字统计工具字段。对话另行检测商业机密、保密措辞、谈判金额和个人信息。姓名、地址等可局部遮盖，商业机密整轮隐藏。</p><div class="hit" v-for="(n,k) in policy.hits"><strong>{{k}}</strong><b>{{n}}</b></div></div>
 <div><label>内部敏感词，每行一个<textarea rows="3" v-model="draft" placeholder="输入项目代号等内部词语"></textarea></label><button @click="policyAction('save')">保存词表</button> {{notice}}
-<label>本地测试，不计入统计<input v-model="sample" placeholder="请使用虚构样本" type="password"></label><button @click="policyAction('test')">测试规则</button><output>{{result}}</output></div></div></details></template><main v-if="route==='overview'"><div class="metrics"><div v-for="(v,j) in [data.length,data.filter(e=>!e.ok).length,alerts.length,usage]" :class="{warn:v&&j===1,alarm:v&&j===2}"><svg viewBox="0 0 24 24"><path :d="['M2 12h5l3-8 4 16 3-8h5','M12 2a10 10 0 1 0 .01 0 M9 9l6 6m0-6-6 6','M12 3 2 21h20L12 3Zm0 6v5m0 3v.5','M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10'][j]"/></svg>{{['工具调用','调用失败','连续失败告警','Token 合计'][j]}}<b>{{v}}</b><a v-if="native&&j===3" href="#usage">查看明细</a></div></div>
+<label>按当前模式测试，仅填写虚构样本。集中模式会发送至内网。<input v-model="sample" placeholder="请使用虚构样本" type="password"></label><button @click="policyAction('test')">测试规则</button><output>{{result}}</output></div></div></details></template><main v-if="route==='overview'"><div class="metrics"><div v-for="(v,j) in [data.length,data.filter(e=>!e.ok).length,alerts.length,usage]" :class="{warn:v&&j===1,alarm:v&&j===2}"><svg viewBox="0 0 24 24"><path :d="['M2 12h5l3-8 4 16 3-8h5','M12 2a10 10 0 1 0 .01 0 M9 9l6 6m0-6-6 6','M12 3 2 21h20L12 3Zm0 6v5m0 3v.5','M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10'][j]"/></svg>{{['工具调用','调用失败','连续失败告警','Token 合计'][j]}}<b>{{v}}</b><a v-if="native&&j===3" href="#usage">查看明细</a></div></div>
 </main><template v-if="route==='overview'">
 <div class="columns" :class="{'overview-charts':native}">
 <trend-chart :bars="bars"></trend-chart>

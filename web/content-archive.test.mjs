@@ -16,6 +16,34 @@ function setup(t){
  return {dir,archive,msg,home:path.join(dir,'microsoft-history')}
 }
 const worker=!!process.env.QY_CONTENT_WORKER
+test('desktop drops a pending half when the analysis mode changes',{skip:!worker},t=>{
+ const {archive,dir,home,msg}=setup(t)
+ archive.appendDesktop([msg('user','pending before change')],true)
+ fs.writeFileSync(path.join(dir,'audit-mode.json'),'{"mode":"light"}')
+ archive.appendDesktop([msg('assistant','answer after change')],true)
+ const rows=JSON.parse(fs.readFileSync(path.join(home,'messages.json'),'utf8'))
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].text,null)
+})
+test('failed enhanced analysis never retains a body and a repeated import skips the worker',{skip:!worker},t=>{
+ const {archive,dir,home}=setup(t)
+ const file=path.join(dir,'audit-mode.json')
+ const batch=q=>Buffer.from('Conversation,Time,Author,Message\nA,2026-12-18T12:00:00Z,User,'+q)
+ const bytes=batch('original')
+ archive.commit(bytes,true,archive.preview(bytes,true).fingerprint)
+ fs.writeFileSync(file,'{"mode":"standard"}')
+ const repeat=archive.preview(bytes,true)
+ assert.equal(repeat.duplicates,1)
+ assert.equal(repeat.redacted,0)
+ const incoming=batch('never store this')
+ const proof=archive.preview(incoming,true)
+ assert.equal(proof.savedText,0)
+ archive.commit(incoming,true,proof.fingerprint)
+ const ledger=fs.readFileSync(path.join(home,'messages.json'),'utf8')
+ assert.doesNotMatch(ledger,/never store this/)
+ assert.match(ledger,/内容检测未完成/)
+ assert.equal(archive.list(new URLSearchParams()).items.find(r=>!r.hits.length).text,'original')
+})
 test('an overlapping CSV masks the old half on commit and never unmasks it on a shorter replay',{skip:!worker},t=>{
  const {archive,home}=setup(t)
  const head='Conversation,Time,Author,Message\n'

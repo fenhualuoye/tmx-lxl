@@ -12,6 +12,9 @@ impl Desktop{
     #[cfg(windows)]
     command.creation_flags(0x08000000);
     for name in super::enterprise::ENV{command.env_remove(name);}
+    for name in ["QY_CENTER_TOKEN","QY_CENTER_KEY","QY_CENTER_CERT","QY_ENGINE_PIPE"]{command.env_remove(name);}
+    #[cfg(windows)]
+    command.env("QY_ENGINE_PIPE",super::ipc::listen(core.clone())?);
     command.env("QY_CONTENT_WORKER",std::env::current_exe()?);
     let mut child=command.arg(root.join("web/desktop-bridge.mjs")).current_dir(root).kill_on_drop(true).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
     let mut input=child.stdin.take().context("stdin")?;

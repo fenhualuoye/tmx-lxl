@@ -23,7 +23,7 @@ pub fn list(db:&Store)->Result<Vec<V>>{
     let mut risks=BTreeMap::new();
     for (key,(mut item,rules)) in groups{
         let id=format!("{:x}",Sha256::digest(json!([key,rules]).to_string()));
-        let high=rules.iter().any(|r|matches!(r.as_str(),"数据库密码"|"API 密钥"|"身份证号"|"银行卡"|"敏感凭证"|"疑似对外分享"));
+        let high=rules.iter().any(|r|matches!(r.as_str(),"数据库密码"|"API 密钥"|"身份证号"|"银行卡"|"敏感账户"|"敏感凭证"|"疑似对外分享"));
         let medium=rules.iter().any(|r|r.starts_with("商业机密")||matches!(r.as_str(),"内部敏感词"|"多人信息"));
         item["level"]=json!(if high{"高"}else if medium{"中"}else{"低"});
         item["rules"]=json!(rules);

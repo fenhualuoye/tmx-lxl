@@ -55,6 +55,17 @@ function overlaps(incoming,current,other){
 export function createArchive(directory, classify=classifyImportedText) {
   const secure=classify===classifyImportedText
   const pairs=deskTurns()
+  let captureMode
+  function modeStamp(){
+    try{
+      const s=fs.statSync(path.join(directory,'audit-mode.json'),{bigint:true})
+      return String(s.ino)+'/'+String(s.mtimeNs)
+    }catch(e){
+      if(e.code==='ENOENT')return 'default'
+      pairs.reset()
+      throw e
+    }
+  }
   const ledger = path.join(directory,'microsoft-history','messages.json')
   function read() {
     if (!fs.existsSync(ledger)) return []
@@ -84,7 +95,23 @@ export function createArchive(directory, classify=classifyImportedText) {
     let parsed
     try {
       parsed=secure?parseMicrosoftCSV(data,()=>[],true):parseMicrosoftCSV(data,check,keep)
-      if(secure)parsed.rows=protect(csvTurns(parsed.rows),directory,keep)
+      if(secure){
+        const rows=csvTurns(parsed.rows)
+        // A history export can contain the entire account on every sync. Reuse
+        // previously processed turns unless new context changes the pairing.
+        const needed=new Set()
+        for(const row of rows){
+          const old=oldRows.get(row.id)
+          if(!old||old.turn!==row.turn||(keep&&old.text==null&&!old.hits.length))needed.add(row.turn)
+        }
+        const changed=protect(rows.filter(r=>needed.has(r.turn)),directory,keep)
+        let i=0
+        parsed.rows=rows.map(r=>{
+          if(needed.has(r.turn))return changed[i++]
+          const old=oldRows.get(r.id)
+          return {...r,text:keep?old.text:null,hits:old.hits,unchanged:true}
+        })
+      }
     }
     catch { throw publicError(422,'无法识别文件，请使用微软导出的 UTF-8 CSV，检查表头、引号和行数。') }
     const next=[]
@@ -98,6 +125,7 @@ export function createArchive(directory, classify=classifyImportedText) {
     for(const row of parsed.rows){
       if(!seen.has(row.id)&&matched.has(row.id))continue
       if(seen.has(row.id)){
+        if(row.unchanged)continue
         const old=oldRows.get(row.id)
         if(old?.source==='microsoft-copilot-csv'&&roles.get(row.turn)===3&&row.hits.length&&!row.hits.includes('内容检测未完成')){
           const hits=[...new Set([...old.hits,...row.hits])]
@@ -115,7 +143,7 @@ export function createArchive(directory, classify=classifyImportedText) {
     const stats={format:parsed.format,skipped:parsed.skipped,duplicates:parsed.rows.length-next.length-restore.size-redactions.size,hash,keep,...summary(next),restored:restore.size,redacted:redactions.size}
     stats.savedText+=restore.size
     stats.flagged+=redactions.size
-    const fingerprint=digest(JSON.stringify([stats,next,[...restore],[...redactions]]))
+    const fingerprint=digest(JSON.stringify([stats,next,[...restore],[...redactions],secure?modeStamp():null]))
     return {stats,current,next,fingerprint,restore,redactions}
   }
   const csv=liveCsv(path.dirname(ledger))
@@ -127,12 +155,14 @@ export function createArchive(directory, classify=classifyImportedText) {
       const next=rows.filter(r=>!matched.has(r.id)&&!seen.has(r.id)&&seen.add(r.id))
       if(next.length)persist([...current,...next])
       return summary(next)
-    },secure?rows=>protect(rows,directory,keep):null)
+    },secure?rows=>protect(rows,directory,keep,true):null)
   }
   return {
     importDesktop,
     resetPending(){pairs.reset()},
     appendDesktop(rows,keep=false){
+      const mode=modeStamp()+'/'+String(keep)
+      if(mode!==captureMode){pairs.reset();captureMode=mode}
       const check=classify()
       const next=[]
       for(const row of rows){
@@ -188,7 +218,7 @@ export function createArchive(directory, classify=classifyImportedText) {
         const hits=check(row.text)
         return hits.length?{...row,text:null,hits}:row
       })
-      if(secure)items=protect(items,directory,true)
+      if(secure)items=protect(items,directory,true,true)
       return {summary:summary(all),total:accessible.length,page,pages,items}
     }
   }

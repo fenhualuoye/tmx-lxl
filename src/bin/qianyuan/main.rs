@@ -1,4 +1,7 @@
 mod demo;
+mod engine;
+#[cfg(windows)]
+mod ipc;
 mod content;
 mod pair;
 mod risks;
@@ -25,6 +28,7 @@ use policy::Policy;
 struct Core{store:Store,policy:Policy,config:Config,last:u64}
 #[derive(Clone)]
 struct App{
+ engine:Arc<engine::Engine>,
  core:Arc<Mutex<Core>>,desktop:Option<desktop::Desktop>,host:String,root:PathBuf,http:reqwest::Client,preview:bool,demo:bool,
 }
 fn answer(code:u16,v:V)->Response{(StatusCode::from_u16(code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),Json(v)).into_response()}
@@ -72,7 +76,8 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
   match path{
     "/enterprise/status"=>return enterprise::status(app),
     "/status"=>{let c=lock()?;return Ok(answer(200,c.config.status(c.last)))}
-    "/health"=>{let mut c=lock()?;c.store.sync_ms()?;return Ok(answer(200,json!({"backend":"rust","storage":"sqlite","preview":app.preview,"counts":c.store.counts()?,"last":c.last})))}
+    "/health"=>{let mut c=lock()?;c.store.sync_ms()?;return Ok(answer(200,json!({"backend":"rust","storage":"sqlite","preview":app.preview,"counts":c.store.counts()?,"last":c.last,"analysis":app.engine.status()})))}
+    "/analysis/status" if !app.preview=>return Ok(answer(200,app.engine.status())),
     "/events"=>{
        let c=lock()?;
        let mut rows=c.store.rows("events")?;
@@ -88,13 +93,14 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
     let filtered=path.starts_with("/filtered/");
     let doc:V=serde_json::from_slice(body)?;
     if !doc["resourceLogs"].is_array(){return Ok(error(400))}
-    let (out,observed)={
-       let mut c=lock()?;
+    let core=app.core.clone();
+    let (out,observed)=tokio::task::spawn_blocking(move||->Result<_>{
+       let mut c=core.lock().map_err(|_|anyhow::anyhow!("storage locked"))?;
        let Core{store,policy,config,last}=&mut *c;
        let result=otel::ingest(&mut store.conn,policy,&doc,!filtered&&config.consent(),filtered)?;
        if result.1{*last=otel::now()}
-       result
-    };
+       Ok(result)
+    }).await??;
     if !filtered&&observed&&!send(&app.http,out.clone()).await{
        let mut c=lock()?;
        let Core{store,policy,..}=&mut *c;
@@ -120,6 +126,16 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
  }
  if !local_action{return Ok(error(403))}
  match path{
+   "/analysis/mode"=>{
+      if body.len()>1024{return Ok(error(413))}
+      let Ok(req)=serde_json::from_slice::<V>(body) else{return Ok(error(400))};
+      let engine=app.engine.clone();
+      let core=app.core.clone();
+      if tokio::task::spawn_blocking(move||engine.change(&req,&core)).await?.is_err(){
+         return Ok(error(422))
+      }
+      Ok(answer(200,app.engine.status()))
+   }
    "/risks/list"=>{
       let mut c=lock()?;
       c.store.sync_ms()?;
@@ -136,8 +152,12 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
    "/rules/test"=>{
       if body.len()>16384{return Ok(error(413))}
       let value:String=serde_json::from_slice(body)?;
-      let mut rows=[json!({"role":"user","text":value})];
-      content::sanitize(&mut rows,&lock()?.policy);
+      let policy=lock()?.policy.snapshot();
+      let rows=tokio::task::spawn_blocking(move||{
+          let mut rows=[json!({"role":"user","text":value})];
+          content::sanitize(&mut rows,&policy);
+          rows
+      }).await?;
       Ok(answer(200,json!({"matched":rows[0]["hits"]})))
    }
    "/dialogues/search"=>{
@@ -161,7 +181,7 @@ async fn handle(app:&App,method:&Method,uri:&Uri,h:&HeaderMap,body:&Bytes)->Resu
 #[tokio::main]
 async fn main()->Result<()>{
  let args:Vec<String>=std::env::args().skip(1).collect();
- if args==["--sanitize-batch"]{return pair::worker();}
+ if args==["--sanitize-batch"]||args==["--sanitize-local"]{return pair::worker(args[0]=="--sanitize-local").await;}
  ensure!(args.iter().all(|a|matches!(a.as_str(),"--preview"|"--track-ms"|"--check"|"--risk-demo")),"invalid arguments");
  let has=|s:&str|args.iter().any(|v|v==s);
  let preview=has("--preview");
@@ -179,7 +199,9 @@ async fn main()->Result<()>{
  }
  let listener=tokio::net::TcpListener::bind(&host).await.context("address in use")?;
  let store=if demo{Store::demo()?}else{Store::open(&root,&db)?};
- let policy=if demo{Policy::empty()}else{Policy::new(&root)?};
+ let mut policy=if demo{Policy::empty()}else{Policy::new(&root)?};
+ let engine=Arc::new(engine::Engine::open(&root));
+ if !demo&&!preview{policy.engine=Some(engine.clone());}
  if demo{demo::seed(&store,&policy)?;}
  println!("SQLite {}",store.counts()?);
  let config=Config::new()?;
@@ -194,7 +216,7 @@ async fn main()->Result<()>{
       loop{timer.tick().await;if let Ok(mut c)=data.lock(){c.policy.pending.expire();if !c.config.consent(){c.policy.pending.clear();}if c.store.sync_ms().is_err(){eprintln!("Microsoft archive sync pending")}}}
     });
  }
- let app=App{core,desktop,host,root,http,preview,demo};
+ let app=App{core,desktop,host,root,http,preview,demo,engine};
  let router=Router::new().fallback(route).layer(DefaultBodyLimit::max(4*1024*1024)).with_state(app);
  axum::serve(listener,router).with_graceful_shutdown(async{let _=tokio::signal::ctrl_c().await;}).await?;
  Ok(())

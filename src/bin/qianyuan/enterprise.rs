@@ -26,6 +26,7 @@ pub async fn sync(app: &App, keep: bool) -> Result<Response> {
     if !configured() { return Ok(answer(409,json!({"error":"config"}))); }
     let Ok(_guard) = SYNC.try_lock() else {return Ok(answer(409,json!({"error":"busy"})))};
     let mut cmd=Command::new("node.exe");
+    cmd.env_remove("QY_CENTER_TOKEN").env_remove("QY_CENTER_KEY");
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
     cmd.arg(app.root.join("web/m365-graph.mjs")).current_dir(&app.root)
@@ -43,9 +44,13 @@ pub async fn sync(app: &App, keep: bool) -> Result<Response> {
         return Ok(answer(502,json!({"error":code})));
     }
     let rows=value["rows"].as_array().ok_or_else(||anyhow::anyhow!("rows"))?;
-    let mut core=app.core.lock().map_err(|_|anyhow::anyhow!("lock"))?;
-    let super::Core{store, policy,..}=&mut *core;
-    let mut result=ingest(&mut store.conn,policy,rows,keep)?;
+    let core=app.core.clone();
+    let rows=rows.to_vec();
+    let mut result=tokio::task::spawn_blocking(move||{
+        let mut core=core.lock().map_err(|_|anyhow::anyhow!("lock"))?;
+        let super::Core{store, policy,..}=&mut *core;
+        ingest(&mut store.conn,policy,&rows,keep)
+    }).await??;
     result["skipped"]=json!(value["skipped"].as_u64().unwrap_or(0));
     Ok(answer(200,result))
 }

@@ -1,0 +1,21 @@
+.analysis-mode{background:var(--ov-panel);border:1px solid var(--ov-rule);border-radius:10px;margin:0 0 18px;color:var(--ov-ink);font-size:14px;line-height:1.6}
+#app .analysis-mode>header,#app .analysis-mode>footer{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;position:static;background:transparent;padding:16px 21px;height:auto;color:var(--ov-muted);border:0;font-size:14px}
+#app .analysis-mode h2{font-size:17px;font-weight:600;margin:0;padding:0;color:var(--ov-ink)}
+.analysis-mode>header span{color:var(--ov-blue)}
+#app .analysis-mode [role=radiogroup]>label{display:grid;grid-template-columns:18px 84px minmax(0,1fr) auto;gap:14px;align-items:center;padding:15px 20px;cursor:pointer;border-top:1px solid var(--ov-rule);border-left:3px solid transparent;color:var(--ov-muted);margin:0;font-size:14px}
+#app .analysis-mode [role=radiogroup]>label.picked{background:#142431;border-left-color:var(--ov-blue);color:#cbd9e5}
+.analysis-mode [role=radiogroup]{border-bottom:1px solid var(--ov-rule)}
+.analysis-mode strong{color:var(--ov-ink);font-weight:600}
+#app .analysis-mode input{width:16px;height:16px;padding:0;margin:0;accent-color:var(--ov-blue);vertical-align:middle;cursor:pointer}
+#app .analysis-mode small{font-size:13px;color:inherit}
+#app .analysis-mode .mode-help,.analysis-mode>p{margin:14px 21px 0;overflow-wrap:anywhere}
+#app .mode-help label,.analysis-mode .mode-help p{font-size:14px;color:#f6c16c;line-height:1.65}
+#app .analysis-mode footer button{min-width:100px;background:var(--ov-blue);color:#091821;border:0;font-weight:600}
+#app .analysis-mode footer button:disabled{opacity:.55;cursor:default}
+#app .analysis-mode .failure{color:#ff998e}
+@media(max-width:760px){
+ #app .analysis-mode [role=radiogroup]>label{grid-template-columns:17px 1fr auto;gap:5px 10px;padding:12px}
+ .analysis-mode [role=radiogroup] label span{grid-column:2/-1;grid-row:2}
+ #app .analysis-mode>header,#app .analysis-mode>footer{padding:14px}
+ #app .analysis-mode footer button{width:100%}
+}

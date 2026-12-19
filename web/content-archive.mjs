@@ -7,13 +7,13 @@ const partial=new Set(['姓名','地址','邮箱','手机号','身份证号','�
 export const masked=(hits,text)=>!!text&&hits.every(k=>partial.has(k))&&/\[(姓名|地址|邮箱|手机号|身份证号|银行卡)已隐藏\]/.test(text)
 
 // Never forward a raw message via command-line arguments, files or logs.
-export function protect(rows,dir,keep){
+export function protect(rows,dir,keep,localOnly=false){
   if(!rows.length)return rows
   const worker=process.env.QY_CONTENT_WORKER||path.join(dir,'target','debug','qianyuan.exe')
   try{
-    const result=spawnSync(worker,['--sanitize-batch'],{
+    const result=spawnSync(worker,[keep===true&&!localOnly?'--sanitize-batch':'--sanitize-local'],{
       input:JSON.stringify(rows),encoding:'utf8',windowsHide:true,cwd:dir,
-      timeout:30000,maxBuffer:64*1024*1024,stdio:['pipe','pipe','ignore']
+      timeout:95000,maxBuffer:64*1024*1024,stdio:['pipe','pipe','ignore']
     })
     if(result.status!==0)throw Error()
     const clean=JSON.parse(result.stdout)

@@ -19,6 +19,8 @@
 /backups/
 /microsoft-history/
 /audit-words.json
+/audit-mode.json
+/integration/__pycache__/
 *.jsonl
 !/demo.jsonl
 *.csv

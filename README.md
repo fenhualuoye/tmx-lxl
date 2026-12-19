@@ -1,17 +1,37 @@
 # 乾元 AI 安全审计 · 融合版
 
-一次克隆即可取得两套完整源码。日常使用乾元时，从仓库根目录构建 Rust 服务。需要运行原版 Python 审计中心时，进入 [tmx](tmx/) 目录。
+乾元可以直接调用 [tmx 的问答脱敏函数](tmx/semantic.py) 和 [中文实体识别模型](tmx/local_ner.py)。进入「敏感规则 → 问答检测模式」，选好模式后点「应用模式」。初次运行使用轻量模式。运行乾元时无需另开 tmx 控制台。
 
-| 程序 | 代码与启动入口 | 脱敏方式 |
+| 模式 | 处理位置 | 首次使用 |
 | --- | --- | --- |
-| 乾元 | [Rust 服务](src/bin/qianyuan/) 和 [Web 后台](web/)，按下文构建并运行 `qianyuan.exe` | [Rust 本地规则](src/bin/qianyuan/content.rs) 识别商业机密，关联同轮问答，配合告警分级与人工复核 |
-| AuditWindows | 按 [原版使用说明](tmx/使用说明.txt) 准备 Python 3.12，首次运行 [Setup.cmd](tmx/Setup.cmd)，再运行 [Start.cmd](tmx/Start.cmd) | [Python 脱敏模块](tmx/semantic.py) 可调用 [本地中文模型](tmx/local_ner.py) 识别人名和地址 |
+| 轻量 | 本机 Rust 规则、内部敏感词与问答关联 | 启动乾元即可，无需 Python |
+| 标准 | 本机初筛后，由本机 Python 模型补充识别人名、地址和商业敏感内容 | 在 Windows 上安装带 Tk 和 py 启动器的 Python 3.12 x64，运行 [tmx/Setup.cmd](tmx/Setup.cmd)。已有可用环境时直接切换 |
+| 集中 | 本机初筛后，通过 HTTPS 把剩余问答交给内网 tmx 服务 | 先按下文配置服务器，在页面核对接收地址并确认发送范围 |
 
-两个程序各自启动、授权和保存数据。乾元的 Rust 服务没有自动调用 Python 模型。只使用乾元时无需安装 Python。两个程序的授权范围及正文保存选项需要分别确认。
+切换到增强检测前会用虚构内容自检。标准模式在应用时加载模型，空闲 5 分钟后自动退出，下次使用时重新加载。切回轻量模式可立即释放模型。首次加载较慢，检测失败时隐藏本轮正文并标记「内容检测未完成」。修复依赖、证书或服务后可在页面重新检测。
+
+模式保存在本机项目根目录的 `audit-mode.json`。切换时清除待配对消息，不主动重扫历史记录。原有正文采集授权仍须单独开启。规则测试按当前模式执行，请只输入虚构样本。隔离演示和只读预览沿用本机规则。原版 Python 程序仍可按 [tmx 使用说明](tmx/使用说明.txt) 独立运行。
+
+## 集中模式部署
+
+1. 在受控内网服务器准备本仓库及 tmx 的 Python 环境。证书的 IP 地址须包含在证书的使用者备用名称中。通过部署环境注入下表变量。令牌需在服务端和客户端一致，请用机密管理工具提供。
+2. 在仓库根目录运行 `tmx\.venv\Scripts\python.exe -I -B -X utf8 integration\central_server.py`。首次加载模型后会显示 `TMX ready`。仅向获授权的客户端开放服务端口。
+3. 设置客户端环境变量，重启乾元并切换到集中模式。接收地址变更后须重新核对并确认。访问 `/health` 可查看 `analysis` 下的模式和状态。
+
+| 环境变量 | 设置位置 | 值 |
+| --- | --- | --- |
+| `QY_CENTER_BIND` | 服务器 | 内网 IPv4 地址。默认仅监听本机 `127.0.0.1` |
+| `QY_CENTER_PORT` | 服务器 | 默认 `18443` |
+| `QY_CENTER_CERT`、`QY_CENTER_KEY` | 服务器 | PEM 证书链及私钥的绝对路径 |
+| `QY_CENTER_TOKEN` | 两端 | 32 到 256 个可打印、无空格的 ASCII 字符组成的随机令牌 |
+| `QY_CENTER_URL` | 客户端 | 例如 `https://192.168.1.10:18443/v1/sanitize`，仅支持私有或回环 IPv4 |
+| `QY_CENTER_CA` | 客户端 | 使用内部 CA 时填写受信任 CA 的 PEM 文件路径 |
+
+服务只接收初筛后的一对问答，不附带账号、会话 ID、工具参数或本地敏感词表。文本仍可能含有未被初筛识别的信息。授权的 CSV 导入会在预览和确认时检测新内容。仅保存元数据、回看已归档消息和恢复已脱敏临时 CSV 时使用本机规则。服务端在内存中处理问答，返回结果后由乾元保存审计记录。集中模式不集中存储历史对话。
 
 [乾元原版](https://github.com/fenhualuoye/lxl/tree/3c8c0ac8004c01c0e53ba2a6def3a1715824f231) 保留了融合前的版本。[tmx 原版](https://github.com/fenhualuoye/tmx/tree/df5020108f539624a12d936f1951dd4269695cb5) 的全部 59 个文件直接纳入本仓库的 tmx 目录，含浏览器扩展和模型许可。无需单独拉取子模块。
 
-当前入口为 Rust 主服务 `qianyuan.exe`。它提供管理页面、接收 Codex 日志、执行敏感规则并把审计记录写入 SQLite。桌面接入仍依赖 Node.js，Rust 会自动启动 `web/desktop-bridge.mjs` 子进程，通过标准输入和输出交换数据。Microsoft Copilot 桌面采集与进程跟踪独立运行。此次切换保留了已授权的桌面采集，GitHub Copilot 暂不接入。
+当前入口为 Rust 主服务 `qianyuan.exe`。它提供管理页面、接收 Codex 日志、执行敏感规则并把审计记录写入 SQLite。Rust 会自动启动 Node.js 桌面桥接程序。Microsoft Copilot 桌面采集与进程跟踪独立运行。GitHub Copilot 暂不接入。
 
 ## 首次获取源码
 
