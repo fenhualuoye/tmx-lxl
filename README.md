@@ -29,7 +29,7 @@
 
 服务只接收初筛后的一对问答，不附带账号、会话 ID、工具参数或本地敏感词表。文本仍可能含有未被初筛识别的信息。授权的 CSV 导入会在预览和确认时检测新内容。仅保存元数据、回看已归档消息和恢复已脱敏临时 CSV 时使用本机规则。服务端在内存中处理问答，返回结果后由乾元保存审计记录。集中模式不集中存储历史对话。
 
-[乾元原版](https://github.com/fenhualuoye/lxl/tree/3c8c0ac8004c01c0e53ba2a6def3a1715824f231) 保留了融合前的版本。[tmx 原版](https://github.com/fenhualuoye/tmx/tree/df5020108f539624a12d936f1951dd4269695cb5) 的全部 59 个文件直接纳入本仓库的 tmx 目录，含浏览器扩展和模型许可。无需单独拉取子模块。
+日常协作使用融合版 `main` 分支。查看融合前的代码，请切换到 [lxl 分支（乾元原版）](https://github.com/fenhualuoye/tmx-lxl/tree/lxl) 或 [tmx 分支（Python 原版）](https://github.com/fenhualuoye/tmx-lxl/tree/tmx)。融合版的 `tmx/` 目录也完整保留了 tmx 原版的 59 个文件，含浏览器扩展和模型许可，无需单独拉取子模块。
 
 当前入口为 Rust 主服务 `qianyuan.exe`。它提供管理页面、接收 Codex 日志、执行敏感规则并把审计记录写入 SQLite。Rust 会自动启动 Node.js 桌面桥接程序。Microsoft Copilot 桌面采集与进程跟踪独立运行。GitHub Copilot 暂不接入。
 
