@@ -1,0 +1,1 @@
+import{_ as n}from"./index-DAsMhmMd.js";import{o,n as t,T as i,i as e,r as l}from"./index-D5kKYrcN.js";const f={__name:"index",setup(p){const r=l("/prod-api/swagger-ui/index.html");return(u,s)=>(o(),t(e(n),{src:e(r),"onUpdate:src":s[0]||(s[0]=a=>i(r)?r.value=a:null)},null,8,["src"]))}};export{f as default};

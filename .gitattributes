@@ -1,4 +1,4 @@
 # Preserve original line endings and model checksums on Windows.
 tmx/** -text
-QianYuan-Demo-Mac-arm64.zip filter=lfs diff=lfs merge=lfs -text
-QianYuan-Demo-Windows-x64.zip filter=lfs diff=lfs merge=lfs -text
+QianYuan-Demo-Mac-arm64/** -text
+QianYuan-Demo-Windows-x64/** -text

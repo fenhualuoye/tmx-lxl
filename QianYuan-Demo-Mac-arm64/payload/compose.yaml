@@ -1,0 +1,42 @@
+name: qy-mac-trial-18788
+services:
+  db:
+    image: mysql:8.0.45
+    pull_policy: never
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root
+      MYSQL_DATABASE: qy_offline
+      TZ: Asia/Shanghai
+    secrets:
+      - db_root
+    ports:
+      - "127.0.0.1:33871:3306"
+    command: ["--mysqlx=OFF", "--skip-log-bin", "--innodb-buffer-pool-size=96M", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - qy_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "--protocol=tcp", "-h", "127.0.0.1", "ping","--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 7s
+  cache:
+    image: redis:7.4-alpine
+    pull_policy: never
+    command: ["redis-server","/run/secrets/cache_config"]
+    secrets:
+      - cache_config
+    ports:
+      - "127.0.0.1:36371:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -Eq 'NOAUTH|PONG'"]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+secrets:
+  db_root:
+    file: ./state/db_root
+  cache_config:
+    file: ./state/cache.conf
+volumes:
+  qy_data:

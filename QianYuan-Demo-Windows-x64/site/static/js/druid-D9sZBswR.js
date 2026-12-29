@@ -1,0 +1,1 @@
+import{_ as o}from"./index-DAsMhmMd.js";import{o as s,c as n,e as t,i as l,r as c}from"./index-D5kKYrcN.js";const _={__name:"index",setup(u){const r=c("/prod-api/druid/login.html");return(i,e)=>(s(),n("div",null,[t(l(o),{src:r.value,"onUpdate:src":e[0]||(e[0]=a=>r.value=a)},null,8,["src"])]))}};export{_ as default};
